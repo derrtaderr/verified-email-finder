@@ -1,0 +1,93 @@
+---
+name: waterfall user flow
+read_by: the pre-ship check, which walks the build against this file before the repo goes public
+status: current
+---
+# Flow: waterfall
+
+## Entry points
+
+1. **Clean clone, no keys.** `git clone`, `npm test`, `npm run demo`, `npm run demo:dry`. Needs Node 20+ only.
+2. **CLI on a real list.** `node bin/waterfall.js enrich leads.csv --providers ... --verify ... [--crm ...] --max-cost N`, keys in the environment.
+3. **Agent over MCP.** `bin/waterfall-mcp.js` in an MCP client config; tools `enrich_csv` and `plan_enrichment`.
+
+## Happy path (real list)
+
+1. User exports a CSV with `first_name,last_name,domain` (plus any other columns).
+2. Runs with `--dry-run`. Sees rows skipped in the CRM, rows that would need spend, the projected best and worst spend, and whether the ceiling binds. Nothing bought, cache untouched.
+3. Runs the same command without `--dry-run` and with `--max-cost`.
+4. Opens `enriched.csv` (only verifier-valid addresses, original columns kept, plus `email, email_source, email_verifier, email_status`).
+5. Reads `skipped-in-crm.csv` (with `crm_id`) and `unresolved.csv` (with `reason`).
+6. Reads `ledger.json` `totals.wasted` and `byAdapter` to see which provider's answers were thrown away.
+7. Re-runs later on an overlapping list. Cached people cost $0 (cache hits counted in the summary).
+
+## Every refusal state (exit 2, nothing spent, message on stderr starting `refused:`)
+
+| Trigger | Message contains |
+|---|---|
+| No arguments | usage text (exit 2) |
+| Unknown command | `unknown command` |
+| Unknown flag | `unknown flag` |
+| CSV path missing or unreadable | `cannot read` |
+| No `--providers` | `--providers is required` |
+| No `--verify` | `--verify is required` |
+| Unknown adapter name | `unknown adapter "x" (known: ...)` |
+| Adapter in the wrong slot | `"hubspot" is a crm, not a finder` |
+| Missing key(s), live mode | `missing key(s), nothing was spent:` and every variable |
+| Bad `--max-cost` | `--max-cost must be a number` |
+| Real run without `--max-cost` or `--no-ceiling` | `--max-cost is required for a real run (or pass --no-ceiling)` |
+| Both `--max-cost` and `--no-ceiling` | `--no-ceiling and --max-cost contradict` |
+| Bad `--prices` file | `is not a readable JSON file` |
+| `--prices` not an object | `--prices must be a JSON object of adapter name to dollars` |
+| A price that is a string, negative, NaN or infinite | `price for "x" must be a finite number >= 0` |
+| `--prices` names an unknown adapter | `--prices names unknown adapter` |
+| `--out` is an existing file | `is a file, not a directory` |
+| `--out` or `--cache` location not writable | `is not writable` |
+| `--out` holds output files waterfall did not write | `not written by waterfall; pass --overwrite to replace` |
+| `--replay` dir missing | `does not exist` |
+| CSV lacks required columns | `missing column(s): first_name, last_name, domain` |
+| CSV has a header only | `has no data rows` |
+| Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
+| Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...)` |
+| Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
+| MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
+
+Over MCP each refusal returns `isError: true` with the same text (flags named as MCP fields:
+`maxCost`/`noCeiling`, `outDir`, `overwrite: true`).
+
+## Non-refusal degraded states (run continues, recorded)
+
+| State | Where it shows |
+|---|---|
+| `--no-ceiling` given | stderr `warning: --no-ceiling: nothing caps spend on this run` |
+| No `--crm` | summary `(suppression off)`, ledger `run.suppression: "off"` |
+| Provider outage / HTTP error | ledger line `outcome: "error"` with the message; summary `outages N`; ladder moves on |
+| Verifier outage | ledger line `error`; address rejected; row unresolved if nothing else verifies |
+| CRM check fails for a row | ledger `crm` line `error`; row unresolved, reason `crm-unavailable`, no spend on it |
+| Ceiling reached | ledger `refused-ceiling` line; `run.capped: true`; later rows `not-attempted` / reason `ceiling` |
+| Nothing verifies | row unresolved, reason `no-verified-address` |
+| Address off the company domain | finder line `domain-mismatch`, counted wasted, next provider tried |
+| 3 consecutive 401/403 from a finder | ledger `dropped` line, `run.dropped`, summary `DROPPED <name> ...; check <KEY>` |
+| 3 consecutive 401/403 from the verifier or CRM | ledger `halted` line, `run.halted`, summary `HALTED ...`; later rows reason `halted` |
+| Ctrl-C | in-flight call finishes; outputs and `ledger.json` written with `run.interrupted`; stderr `interrupted: saved N attempts ($X spent) ...`; exit 130; later rows reason `interrupted` |
+| Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; exit 1 |
+| Dry run | summary `note: a dry run does not test finder or verifier keys` |
+| Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N`; run continues |
+| Unreadable cache lines | stderr `warning: cache ... had N unreadable line(s); skipped them`; run continues |
+| Row already has an email | ledger `skipped` line, reason `already-has-email`; summary `already had an email N`; `--refind` overrides |
+| Finder answer not one valid address | finder line `malformed-address`, counted wasted, next provider tried |
+| More than one run kept in `--out` | summary `spent across N runs in this out dir $X; the ceiling is per run` |
+| Row lacks inputs | row unresolved, reason `missing-input` |
+
+## Recovery
+
+- Refusal: fix what the message names, re-run. Nothing was spent.
+- Outages: re-run the same command. Outages were never cached, cached answers are free, so only the failed calls are retried.
+- Capped: raise `--max-cost` and re-run. Everything already bought comes from the cache at $0.
+- `crm-unavailable`: re-run once the CRM is reachable.
+- Adapter drift (provider changed its API): shows as outage lines with the HTTP status; set that provider aside in `--providers` and open an issue.
+- Foreign cache file: move it aside or pass `--cache <new path>`.
+- Interrupted, crashed or killed: re-run the same command (no `--overwrite` needed); every paid answer comes from the cache at $0, and the earlier attempts journal is kept beside the new one.
+- Cache in use: wait for the other run, or pass a different `--cache`.
+- DROPPED / HALTED: fix the named key, re-run.
+- Foreign files in `--out`: choose another `--out` or pass `--overwrite`.

@@ -1,0 +1,370 @@
+[
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Ada"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Quill"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "northwind.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Bo"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Reed"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "northwind.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 1,
+    "results": [
+     {
+      "id": "9001"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Cy"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Vale"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "brightline.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Dee"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Moss"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "brightline.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Eli"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Park"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "kestrel.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Fay"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Lund"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "kestrel.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Gus"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Hale"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "kestrel.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Hal"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Ives"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "kestrel.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Ivy"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Cole"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "kestrel.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 1,
+    "results": [
+     {
+      "id": "9002"
+     }
+    ]
+   }
+  }
+ }
+]

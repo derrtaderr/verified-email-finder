@@ -1,0 +1,257 @@
+// Shared by the CLI and the MCP server: validate everything at start, then run and write files.
+import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { parseCsvTable, toCsvArrays } from './csv.js';
+import { openCache } from './cache.js';
+import { acquireLock, LockBusy } from './lock.js';
+import { runWaterfall } from './engine.js';
+import { ADAPTERS, bindAdapter } from './adapters/index.js';
+import { liveTransport, replayTransport, REPLAY_KEY } from './transport.js';
+
+export class Refusal extends Error {}
+
+const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
+const REQUIRED = ['first_name', 'last_name', 'domain'];
+
+function pick(name, kind, problems) {
+  const def = ADAPTERS[name];
+  if (!def) { problems.push(`unknown adapter "${name}" (known: ${Object.keys(ADAPTERS).join(', ')})`); return null; }
+  if (def.kind !== kind) { problems.push(`"${name}" is a ${def.kind}, not a ${kind}`); return null; }
+  return def;
+}
+
+export const isPrice = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+// A price is a finite number of dollars >= 0. Strings, NaN, negatives and unknown names refuse.
+function validPrices(raw, problems) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    problems.push('--prices must be a JSON object of adapter name to dollars, e.g. {"hunter": 0.024}');
+    return {};
+  }
+  for (const [name, v] of Object.entries(raw)) {
+    if (!ADAPTERS[name]) problems.push(`--prices names unknown adapter "${name}" (known: ${Object.keys(ADAPTERS).join(', ')})`);
+    else if (!isPrice(v)) problems.push(`price for "${name}" must be a finite number >= 0 (got ${JSON.stringify(v)})`);
+  }
+  return raw;
+}
+
+export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
+
+function probe(dir) {
+  const f = join(dir, `.waterfall-probe-${process.pid}`);
+  try { mkdirSync(dir, { recursive: true }); writeFileSync(f, ''); unlinkSync(f); return true; } catch { return false; }
+}
+const isOurLedger = (path) => { try { return JSON.parse(readFileSync(path, 'utf8'))?.waterfall === 'ledger'; } catch { return false; } };
+const journalHeader = (path) => { try { return JSON.parse(readFileSync(path, 'utf8').split('\n', 1)[0]); } catch { return null; } };
+const isOurJournal = (path) => journalHeader(path)?.waterfall === 'attempts';
+// A waterfall out dir is one holding our ledger, or our attempts journal (a killed run leaves only that).
+const isOurOutDir = (dir) => isOurLedger(join(dir, 'ledger.json')) || isOurJournal(join(dir, 'ledger.attempts.jsonl'));
+
+// Everything that will be written is checked before the first paid call.
+function checkWritable({ outDir, cachePath, dryRun, overwrite, flag }) {
+  if (existsSync(outDir) && !statSync(outDir).isDirectory()) throw new Refusal(`${flag.out} ${outDir} is a file, not a directory`);
+  if (!probe(outDir)) throw new Refusal(`${flag.out} ${outDir} is not writable`);
+  if (!overwrite && !isOurOutDir(outDir)) {
+    const foreign = OUTPUTS.filter((f) => existsSync(join(outDir, f)));
+    if (foreign.length) throw new Refusal(`${flag.out} ${outDir} holds ${foreign.join(', ')} not written by waterfall; pass ${flag.overwrite} to replace`);
+  }
+  if (!dryRun) {
+    if (existsSync(cachePath) && statSync(cachePath).isDirectory()) throw new Refusal(`${flag.cache} ${cachePath} is a directory`);
+    if (!probe(dirname(cachePath))) throw new Refusal(`${flag.cache} ${cachePath} is not writable`);
+  }
+}
+
+export function prepare(opts, env = process.env) {
+  const problems = [];
+  if (!opts.csv) throw new Refusal('a leads CSV path is required');
+  const csvPath = resolve(opts.csv);
+  if (!existsSync(csvPath)) throw new Refusal(`cannot read ${opts.csv}`);
+  const finderNames = list(opts.providers);
+  if (!finderNames.length) problems.push('--providers is required (comma-separated finder adapters)');
+  if (!opts.verify) problems.push('--verify is required: a provider address is a claim until a verifier calls it valid');
+  let maxCost;
+  if (opts.maxCost !== undefined && opts.maxCost !== null) {
+    maxCost = Number(opts.maxCost);
+    if (opts.maxCost === '' || opts.maxCost === true || !Number.isFinite(maxCost) || maxCost < 0) problems.push('--max-cost must be a number of dollars >= 0');
+  }
+  const mcp = opts.surface === 'mcp';
+  if (opts.noCeiling && maxCost !== undefined) problems.push(mcp ? 'noCeiling and maxCost contradict; pass one' : '--no-ceiling and --max-cost contradict; pass one');
+  if (!opts.dryRun && !opts.noCeiling && maxCost === undefined) {
+    problems.push(mcp ? 'maxCost is required for a real run (or pass noCeiling: true)' : '--max-cost is required for a real run (or pass --no-ceiling)');
+  }
+  const finders = finderNames.map((n) => pick(n, 'finder', problems)).filter(Boolean);
+  const verifier = opts.verify ? pick(opts.verify, 'verifier', problems) : null;
+  const crm = opts.crm ? pick(opts.crm, 'crm', problems) : null;
+
+  let prices = {};
+  if (opts.pricesObject !== undefined) prices = validPrices(opts.pricesObject, problems);
+  else if (opts.prices) {
+    let raw;
+    let readable = true;
+    try { raw = JSON.parse(readFileSync(resolve(opts.prices), 'utf8')); } catch { readable = false; problems.push(`--prices ${opts.prices} is not a readable JSON file`); }
+    if (readable) prices = validPrices(raw, problems);
+  }
+
+  const replay = opts.replay ? resolve(opts.replay) : null;
+  if (replay && !existsSync(replay)) problems.push(`--replay directory ${opts.replay} does not exist`);
+  const chosen = [...finders, verifier, crm].filter(Boolean);
+  if (!replay) {
+    const missing = chosen.filter((d) => !env[d.envKey]).map((d) => `${d.envKey} (for ${d.name})`);
+    if (missing.length) problems.push(`missing key(s), nothing was spent: ${missing.join(', ')}`);
+  }
+
+  // The user's header and cells are kept verbatim; the engine sees only the columns it needs.
+  const table = parseCsvTable(readFileSync(csvPath, 'utf8'));
+  const header = table.header;
+  const col = (name) => header.findIndex((h) => h.toLowerCase() === name);
+  const at = { first_name: col('first_name'), last_name: col('last_name'), domain: col('domain'), email: col('email') };
+  const rows = table.records.map((rec, i) => {
+    const r = { __i: i };
+    for (const [k, j] of Object.entries(at)) if (j >= 0) r[k] = rec[j] ?? '';
+    return r;
+  });
+  const absent = REQUIRED.filter((c) => at[c] < 0);
+  if (absent.length) problems.push(`${opts.csv} is missing column(s): ${absent.join(', ')}`);
+  else if (!rows.length) problems.push(`${opts.csv} has no data rows`);
+
+  if (problems.length) throw new Refusal(problems.join('\n'));
+
+  const cachePath = resolve(opts.cache ?? '.waterfall/cache.json');
+  const outDir = resolve(opts.out ?? '.');
+  const flag = mcp ? { out: 'outDir', cache: 'cache', overwrite: 'overwrite: true' } : { out: '--out', cache: '--cache', overwrite: '--overwrite' };
+  checkWritable({ outDir, cachePath, dryRun: !!opts.dryRun, overwrite: !!opts.overwrite, flag });
+  let cache;
+  try { cache = openCache(cachePath, { fresh: !!opts.fresh }); } catch (e) { throw new Refusal(e.message); }
+  if (cache.corruptLines) opts.warn?.(`cache ${cachePath} had ${cache.corruptLines} unreadable line(s); skipped them`);
+  // Last step of prepare: a real run takes the cache lock (released by execute, or on exit).
+  let release = () => {};
+  if (!opts.dryRun) {
+    try { release = acquireLock(cachePath, { warn: opts.warn }); } catch (e) { if (e instanceof LockBusy) throw new Refusal(e.message); throw e; }
+  }
+
+  const transport = replay ? replayTransport(replay) : liveTransport();
+  const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
+  return {
+    rows, header, records: table.records, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
+    finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
+    outDir,
+    cachePath, cache, release,
+  };
+}
+
+const money = (n) => `$${n.toFixed(4)}`;
+
+export function summarize(p, result, paths) {
+  const t = result.ledger.totals;
+  const lines = [];
+  const ceiling = p.maxCost == null ? 'no ceiling' : `ceiling ${money(p.maxCost)} per run`;
+  lines.push(`waterfall ${p.mode}${p.dryRun ? ' (dry run, nothing bought)' : ''}: ${t.rows} rows, ${ceiling}`);
+  lines.push(`  ladder          ${result.ledger.run.finders.join(' > ')}, verified by ${result.ledger.run.verifier}`);
+  lines.push(`  enriched        ${t.enriched}${paths.enriched ? `  -> ${paths.enriched}` : ''}`);
+  lines.push(`  skipped in CRM  ${t.suppressed}${paths.skipped ? `  -> ${paths.skipped}` : ''}${result.ledger.run.crm ? '' : '  (suppression off)'}`);
+  if (p.dryRun) {
+    const dups = result.unresolved.filter((r) => r.reason === 'dry-run-duplicate').length;
+    const other = t.unresolved - dups - (result.ledger.projection?.rowsNeedingSpend ?? 0);
+    lines.push(`  would need spend ${result.ledger.projection?.rowsNeedingSpend ?? 0}${dups ? ` (+${dups} duplicate, free from cache)` : ''}${other ? `, ${other} unresolvable` : ''}`);
+  } else lines.push(`  unresolved      ${t.unresolved}${paths.unresolved ? `  -> ${paths.unresolved}` : ''}`);
+  if (t.alreadyHadEmail) lines.push(`  already had an email ${t.alreadyHadEmail} (kept, not re-bought; pass --refind to look again)`);
+  lines.push(`  spent ${money(t.spent)}, wasted ${money(t.wasted)} on answers the verifier rejected`);
+  if ((t.runsInOutDir ?? 0) > 1) lines.push(`  spent across ${t.runsInOutDir} runs in this out dir ${money(t.spentAllRuns)}; the ceiling is per run`);
+  lines.push(`  cache hits ${t.cacheHits}, outages ${t.errors}, capped ${result.ledger.run.capped ? 'yes' : 'no'}`);
+  for (const [name, s] of Object.entries(result.ledger.byAdapter)) {
+    lines.push(`    ${name.padEnd(16)}${String(s.calls).padStart(3)} calls  ${money(s.spent)} spent  ${money(s.wasted)} wasted  ${s.errors} outages`);
+  }
+  const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
+  for (const d of result.ledger.run.dropped ?? []) lines.push(`  DROPPED ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
+  if (result.ledger.run.halted) lines.push(`  HALTED ${result.ledger.run.halted}; no further calls were made; check ${keyOf(result.ledger.run.halted.split(':')[0])}`);
+  if (p.dryRun) lines.push('  note: a dry run does not test finder or verifier keys');
+  const pr = result.ledger.projection;
+  if (pr) lines.push(`  projected spend ${money(pr.best)} to ${money(pr.worst)} for ${pr.rowsNeedingSpend} rows; ceiling binds: ${pr.ceilingBinds}`);
+  lines.push(`  ledger -> ${paths.ledger}`);
+  return lines.join('\n') + '\n';
+}
+
+// Only the columns the tool writes are replaced (matched case-insensitively); the rest pass through.
+function table(p, results, added) {
+  const header = [...p.header];
+  const slot = {};
+  for (const c of added) {
+    const j = header.findIndex((h) => h.toLowerCase() === c);
+    slot[c] = j >= 0 ? j : header.push(c) - 1;
+  }
+  const out = results.map((r) => {
+    const cells = header.map((_, j) => p.records[r.__i]?.[j] ?? '');
+    for (const c of added) cells[slot[c]] = r[c] ?? '';
+    return cells;
+  });
+  return toCsvArrays([header, ...out]);
+}
+
+const atomic = (path, text) => { const t = `${path}.${process.pid}.tmp`; writeFileSync(t, text); renameSync(t, path); };
+export const ATTEMPTS_MARKER = { waterfall: 'attempts', version: 1 };
+
+// Spend recorded nowhere else: sum every kept attempts journal of ours in this out dir.
+function spendAcrossRuns(dir) {
+  let spent = 0;
+  let runs = 0;
+  for (const f of readdirSync(dir).filter((x) => /^ledger\.attempts(\..+)?\.jsonl$/.test(x))) {
+    const path = join(dir, f);
+    if (!isOurJournal(path)) continue;
+    runs++;
+    for (const line of readFileSync(path, 'utf8').split('\n').slice(1)) {
+      try { const a = JSON.parse(line); if (!a.cached && Number.isFinite(a.cost)) spent += a.cost; } catch { /* torn */ }
+    }
+  }
+  return { spent: Math.round(spent * 1e6) / 1e6, runs };
+}
+
+function rotatedName(dir, journalPath) {
+  const h = journalHeader(journalPath);
+  const when = h?.waterfall === 'attempts' && h.startedAt ? h.startedAt : statSync(journalPath).mtime.toISOString();
+  const stamp = when.replace(/[:.]/g, '-');
+  let name = join(dir, `ledger.attempts.${stamp}.jsonl`);
+  for (let i = 2; existsSync(name); i++) name = join(dir, `ledger.attempts.${stamp}-${i}.jsonl`);
+  return name;
+}
+
+// Durable by construction: each attempt is appended to ledger.attempts.jsonl and each paid answer
+// to the cache journal as it happens. ledger.json and the CSVs are written atomically at the end,
+// and ledger.json is also written if the run crashes or is interrupted.
+export async function execute(p, { display = (x) => x, shouldStop } = {}) {
+  const { cache } = p;
+  mkdirSync(p.outDir, { recursive: true });
+  const paths = { ledger: join(p.outDir, 'ledger.json') };
+  const journalPath = join(p.outDir, 'ledger.attempts.jsonl');
+  const startedAt = new Date().toISOString();
+  // Never truncate an attempts journal: a previous (possibly killed) run's record is rotated aside.
+  if (existsSync(journalPath)) renameSync(journalPath, rotatedName(p.outDir, journalPath));
+  writeFileSync(journalPath, JSON.stringify({ ...ATTEMPTS_MARKER, startedAt }) + '\n', { flag: 'wx' });
+  let live = null;
+  const saveLedger = (ledger) => { ledger.run.startedAt = startedAt; atomic(paths.ledger, JSON.stringify(ledger, null, 2) + '\n'); };
+  let result;
+  try {
+    result = await runWaterfall({
+      rows: p.rows, finders: p.finders, verifier: p.verifier, crm: p.crm, cache, maxCost: p.maxCost, dryRun: p.dryRun, mode: p.mode, refind: p.refind,
+      onStart: (l) => { live = l; }, onAttempt: (line) => appendFileSync(journalPath, JSON.stringify(line) + '\n'), shouldStop,
+    });
+  } catch (e) {
+    if (live) { live.run.crashed = String(e?.message ?? e); saveLedger(live); }
+    p.release?.();
+    throw e;
+  }
+  if (!p.dryRun) {
+    paths.enriched = join(p.outDir, 'enriched.csv');
+    paths.skipped = join(p.outDir, 'skipped-in-crm.csv');
+    paths.unresolved = join(p.outDir, 'unresolved.csv');
+    atomic(paths.enriched, table(p, result.enriched, ['email', 'email_source', 'email_verifier', 'email_status']));
+    atomic(paths.skipped, table(p, result.skipped, ['crm_id']));
+    atomic(paths.unresolved, table(p, result.unresolved, ['reason']));
+  }
+  const all = spendAcrossRuns(p.outDir);
+  result.ledger.totals.spentAllRuns = all.spent;
+  result.ledger.totals.runsInOutDir = all.runs;
+  saveLedger(result.ledger);
+  p.release?.();
+  const shown = Object.fromEntries(Object.entries(paths).map(([k, v]) => [k, display(v)]));
+  return { result, paths, summary: summarize(p, result, shown) };
+}

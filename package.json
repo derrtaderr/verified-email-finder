@@ -1,0 +1,20 @@
+{
+  "name": "waterfall",
+  "version": "0.1.0",
+  "description": "Own-key enrichment waterfall: verified-only writes, cache, CRM suppression before spend, hard cost ceiling, per-attempt ledger. CLI + MCP, zero dependencies.",
+  "type": "module",
+  "bin": {
+    "waterfall": "bin/waterfall.js",
+    "waterfall-mcp": "bin/waterfall-mcp.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node -e \"require('fs').rmSync('out/demo',{recursive:true,force:true})\" && node bin/waterfall.js enrich examples/leads.csv --providers leadmagic,prospeo,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.10 --replay examples/recordings --cache out/demo/cache.json --out out/demo --fresh",
+    "demo:dry": "node -e \"require('fs').rmSync('out/demo-dry',{recursive:true,force:true})\" && node bin/waterfall.js enrich examples/leads.csv --providers leadmagic,prospeo,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.10 --replay examples/recordings --cache out/demo-dry/cache.json --out out/demo-dry --fresh --dry-run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "private": true
+}

@@ -1,0 +1,234 @@
+# waterfall
+
+Enrich a list on your own provider keys. Cheapest provider first, only verified addresses written,
+nobody bought twice, nobody bought who is already in your CRM, and a hard cap on spend. Every
+attempt lands in a ledger, including the money spent on answers that were thrown away.
+
+Zero dependencies. Node 20 or newer. Runs on your machine with your keys. Nothing is hosted and
+nothing phones home.
+
+```
+waterfall enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
+  --verify millionverifier --crm hubspot --max-cost 20
+```
+
+Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json` and
+`ledger.attempts.jsonl`. Every column of your CSV passes through unchanged; only `email`,
+`email_source`, `email_verifier` and `email_status` (and `crm_id`, `reason` in the side files) are
+written by the tool.
+
+## Who this is for, and who it is not for
+
+If you run enrichment for clients, or more than roughly 500 to 800 rows a month, and you are tired
+of paying a platform per action to call providers on keys you already pay for, this is for you.
+
+**Below about 500 rows a month a usage SaaS is cheaper than your time.** Provider minimums and the
+setup hour cost more than the markup you would save. Use the SaaS, and come back when the bill hurts.
+
+## Try it in one minute, no keys
+
+```
+git clone https://github.com/derrtaderr/waterfall && cd waterfall
+npm test
+npm run demo
+```
+
+The demo replays recorded responses for ten synthetic people (every domain is under the reserved
+`.example` TLD, so nobody real is in it). It shows every behaviour at once. One person is already
+in the CRM and costs nothing. One provider guesses an address the verifier calls catch-all, so it
+is thrown away and the next provider is tried. One provider is down and the outage is a ledger
+line. A duplicate row is served from the cache. A run of misses ends in an address the verifier
+calls invalid. Then the ceiling refuses the next paid call and the run stops spending, while free
+work (CRM suppression) carries on.
+
+<!-- demo:start -->
+```text
+waterfall replay: 10 rows, ceiling $0.1000 per run
+  ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
+  enriched        5  -> out/demo/enriched.csv
+  skipped in CRM  2  -> out/demo/skipped-in-crm.csv
+  unresolved      3  -> out/demo/unresolved.csv
+  spent $0.0948, wasted $0.0416 on answers the verifier rejected
+  cache hits 2, outages 1, capped yes
+    hubspot          10 calls  $0.0000 spent  $0.0000 wasted  0 outages
+    leadmagic         5 calls  $0.0300 spent  $0.0100 wasted  1 outages
+    millionverifier   6 calls  $0.0048 spent  $0.0016 wasted  0 outages
+    prospeo           3 calls  $0.0100 spent  $0.0000 wasted  0 outages
+    apollo            2 calls  $0.0200 spent  $0.0000 wasted  0 outages
+    hunter            1 calls  $0.0300 spent  $0.0300 wasted  0 outages
+  ledger -> out/demo/ledger.json
+```
+<!-- demo:end -->
+
+The same list as a dry run. Nothing is bought, CRM suppression and the cache still run because
+they are free, and the spend is projected against the ceiling.
+
+<!-- demo-dry:start -->
+```text
+waterfall replay (dry run, nothing bought): 10 rows, ceiling $0.1000 per run
+  ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
+  enriched        0
+  skipped in CRM  2
+  would need spend 7 (+1 duplicate, free from cache)
+  spent $0.0000, wasted $0.0000 on answers the verifier rejected
+  cache hits 0, outages 0, capped no
+    hubspot          10 calls  $0.0000 spent  $0.0000 wasted  0 outages
+  note: a dry run does not test finder or verifier keys
+  projected spend $0.0756 to $0.5124 for 7 rows; ceiling binds: maybe
+  ledger -> out/demo-dry/ledger.json
+```
+<!-- demo-dry:end -->
+
+A test checks that both blocks above are exactly what the commands print, so they cannot go stale.
+
+## The rules
+
+1. **A provider's address is a claim, not an answer.** Every address goes to the verifier you name
+   with `--verify`. Only `valid` is written to `enriched.csv`. Catch-all, risky, unknown, invalid
+   and a verifier outage all reject it, and the next provider is tried. `--verify` is required.
+2. **The address must be one valid address on the company's domain.** An answer that is not exactly
+   one syntactically valid address (`a@x.com, b@acme.com`, `x@evil.com@acme.com`) is rejected as
+   `malformed-address`. An address whose domain is not the row's
+   `domain` (or a subdomain of it, so `eu.acme.com` counts for `acme.com`) is rejected as
+   `domain-mismatch` before it is verified, counted as wasted, and the next provider is tried.
+   Domains are compared normalized, so `https://www.Acme.com/` and `acme.com` are the same company.
+3. **Suppression before spend.** With `--crm`, every row is checked against the CRM before any paid
+   call, by name and company domain, and also by email when the row has one. A person who is already there goes to `skipped-in-crm.csv` and costs nothing. If the CRM
+   check itself fails, the row is not enriched, because there is no proof the person is new.
+4. **Never buy the same answer twice.** Every paid answer (a provider's answer for a person, the
+   verifier's verdict for an address) is appended to `.waterfall/cache.json` the moment it is
+   bought, and the file is never rewritten or truncated. Re-runs and duplicate rows are free. Outages
+   are never cached, so the next run retries them. One run writes a cache at a time: a second run on
+   the same cache refuses at start, naming the pid that holds it (a lock left by a killed run is
+   detected and removed). A row whose email cell is already filled is skipped
+   (`already-has-email`) unless you pass `--refind`.
+5. **The ceiling refuses before it is crossed.** `--max-cost 20` means a call is refused if what has
+   been spent plus that call's price would pass $20. The refusal is a ledger line, and the run makes
+   no further paid calls. A real run needs `--max-cost`, or an explicit `--no-ceiling`. **The ceiling
+   is per run**: a re-run gets a fresh budget. `ledger.json` records `totals.spentAllRuns`, the spend
+   summed across every run kept in that `--out` directory, and the summary prints it.
+6. **Nothing paid for is lost.** Each attempt is appended to `ledger.attempts.jsonl` as it happens.
+   Ctrl-C finishes the call in flight, writes `ledger.json` and the CSVs, and exits 130 saying what
+   was saved; a second Ctrl-C leaves at once. A crash still writes `ledger.json` with `run.crashed`.
+   Re-running the same command continues from the cache, and a previous run's
+   `ledger.attempts.jsonl` is kept as `ledger.attempts.<started>.jsonl`, never truncated.
+7. **A bad key stops itself.** Three consecutive 401/403 answers from a provider drop it for the rest
+   of the run (`DROPPED` in the summary). From the verifier or the CRM they halt the run (`HALTED`),
+   because nothing can be accepted or suppressed without them. A dry run does not test keys.
+
+Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
+missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
+no `--max-cost` on a real run, an `--out` or `--cache` location that is not writable, a cache file
+that is not a waterfall cache, a cache already in use by another run, and output files in `--out` that waterfall did not write (pass
+`--overwrite` to replace them).
+
+## Real runs
+
+There is nothing to install beyond Node. Run `node bin/waterfall.js enrich ...` from the clone, or
+run `npm link` once in the clone to get a `waterfall` command on your PATH (the examples use it).
+
+Set the keys for the adapters you list.
+
+| Adapter | Kind | Environment variable | Default price per paid call |
+|---|---|---|---|
+| leadmagic | finder | `LEADMAGIC_API_KEY` | $0.01, on a hit |
+| prospeo | finder | `PROSPEO_API_KEY` | $0.01, on a hit |
+| apollo | finder | `APOLLO_API_KEY` | $0.02, on a hit |
+| hunter | finder | `HUNTER_API_KEY` | $0.03, on a hit |
+| millionverifier | verifier | `MILLIONVERIFIER_API_KEY` | $0.0008, per call |
+| hubspot | crm | `HUBSPOT_ACCESS_TOKEN` (private app, `crm.objects.contacts.read`) | free |
+
+The prices are list-price estimates. Your plan's price is what matters, so put it in a file and
+pass `--prices prices.json`, for example `{"hunter": 0.024, "apollo": 0.015}`. The ladder sorts
+on these prices, and the ceiling and the ledger use them. Prices must be plain numbers of dollars
+(a string such as `"0.05"`, a negative or an unknown adapter name refuses at start).
+
+Your CSV needs `first_name`, `last_name` and `domain` columns. Other columns pass through. If a
+row has an `email` column, the CRM check uses it.
+
+Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
+
+**Honest status of the adapters.** Each adapter was written against the provider's documented API
+and is tested only against recorded, synthetic responses in that shape. None has been run against
+a live account by this repo yet. Run your first real list small (`--max-cost 1`) and read
+`ledger.json`. An adapter whose provider changed its API shows up as outage lines with the HTTP
+status, never as silent misses. If you are willing, file a
+[ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run totals (never rows or
+addresses), which is how the adapters and default prices get corrected.
+
+## Reading the ledger
+
+`ledger.json` has one line per attempt (and `ledger.attempts.jsonl` gets each line as it happens):
+the CRM check, each provider call, each verifier call, each cache hit, each refusal, each outage,
+each `domain-mismatch` and each dropped provider, with its cost. `totals.wasted` is the money paid
+for provider answers that were rejected (by the verifier or for being off the company domain), plus
+the verifier calls that rejected them. `byAdapter` splits spend, hits, waste and outages by adapter,
+which is how you find the provider whose cheap answers are costing you the most. The full schema is
+in [SPEC.md](SPEC.md) section 9.
+
+## Use it from an agent (MCP)
+
+The server is `bin/waterfall-mcp.js` in your clone. Add it to your MCP client's config with
+absolute paths (for Claude Code, a `.mcp.json` in your project or `claude mcp add`; for Claude
+Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
+
+```json
+{
+  "mcpServers": {
+    "waterfall": {
+      "command": "node",
+      "args": ["/absolute/path/to/waterfall/bin/waterfall-mcp.js", "--root", "/absolute/path/to/your/lists"],
+      "env": {
+        "LEADMAGIC_API_KEY": "...", "PROSPEO_API_KEY": "...", "HUNTER_API_KEY": "...", "APOLLO_API_KEY": "...",
+        "MILLIONVERIFIER_API_KEY": "...", "HUBSPOT_ACCESS_TOKEN": "..."
+      }
+    }
+  }
+}
+```
+
+Two tools. `enrich_csv` runs the waterfall, and `plan_enrichment` is the dry run. Both take
+`path`, `providers`, `verify`, and optionally `crm`, `maxCost`, `noCeiling`, `prices` (an object
+such as `{"hunter": 0.024}`), `fresh`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
+and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
+
+The server only writes inside its root: `--root`, else `WATERFALL_ROOT`, else the directory it was
+started in. Relative `path`, `outDir` and `cache` resolve inside the root, and an `outDir` or
+`cache` outside it (via `..`, an absolute path or a symlink) is refused. `outDir` defaults to the
+root and `cache` to `.waterfall/cache.json` under it. Tool calls run one at a time, so two runs
+sharing a cache never buy the same answer twice.
+
+Enriching ten thousand rows burns no model tokens, because the waterfall is a deterministic
+program, not an agent guessing.
+
+## How this compares
+
+Read on 2026-10-05. [openenrich](https://github.com/openenrich/openenrich) is the closest and the
+better tool for free local verification (SMTP, patterns, catch-all detection). It has a
+`--max-cost` that skips a paid rung which would cross the cap, and a dry run. It returns the best
+unverified answer when nothing verifies, skips a provider silently when its key is missing, has no
+CRM suppression, and keeps an aggregate ledger.
+[enrichment-kit](https://github.com/masteranime/enrichment-kit) has more providers and a cache, but
+trusts each provider's own "verified" flag and has no cost ceiling or CRM suppression.
+[DeepTrace](https://github.com/shehraan/DeepTrace-CLI) explains every attempt, on mock providers.
+Both npm installs claimed by the first two returned 404 when checked.
+
+What this does that none of them do together is write only addresses an independent verifier
+called valid, suppress against the CRM before spending, refuse the call that would cross the
+ceiling and then stop, refuse to start with a missing key, record outages as ledger lines, report
+wasted spend per adapter, and expose all of it over MCP. A sensible stack is openenrich's free
+rungs first, then this for the paid ladder.
+
+## Not in v1
+
+No SMTP probing, phones, firmographics or CRM writes. No re-check of the CRM by the found address,
+so a person who is in the CRM under a different name is not caught. No retries and no concurrency,
+so the ceiling and the ledger stay exact. A LinkedIn profile-URL adapter is specified in SPEC.md
+section 10 and not built yet.
+
+## Development
+
+`npm test` runs everything (Node's built-in runner, no dependencies). `SPEC.md` is the design the
+code is held to.
+
+MIT licence.

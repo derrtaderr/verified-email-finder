@@ -1,0 +1,86 @@
+[
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=ada.quill%40northwind.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "ada.quill@northwind.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=cy%40brightline.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "cy@brightline.example",
+    "result": "catch_all",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=cy.vale%40brightline.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "cy.vale@brightline.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=dee.moss%40brightline.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "dee.moss@brightline.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=eli%40kestrel.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "eli@kestrel.example",
+    "result": "invalid",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=fay.lund%40kestrel.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "fay.lund@kestrel.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ }
+]

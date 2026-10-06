@@ -1,0 +1,284 @@
+[
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=ada.quill%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "ada.quill@acme.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=ada%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "ada@acme.example",
+    "result": "ok",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=bo%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "bo@acme.example",
+    "result": "catch_all",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=cy%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "cy@acme.example",
+    "result": "disposable",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=dee%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "result": "",
+    "error": "Insufficient credits"
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Ada"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Quill"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "acme.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 1,
+    "results": [
+     {
+      "id": "501"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "email",
+        "operator": "EQ",
+        "value": "bo@acme.example"
+       }
+      ]
+     },
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Bo"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Reed"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "acme.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 0,
+    "results": []
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Cy"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Vale"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "acme.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 429,
+   "body": {
+    "message": "rate limited"
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=eve%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "eve@acme.example",
+    "result": "error",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "GET",
+   "url": "https://api.millionverifier.com/api/v3/?api=REDACTED&email=fox%40acme.example&timeout=10"
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "email": "fox@acme.example",
+    "result": "",
+    "error": ""
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "body": {
+    "filterGroups": [
+     {
+      "filters": [
+       {
+        "propertyName": "email",
+        "operator": "EQ",
+        "value": "old.address@acme.example"
+       }
+      ]
+     },
+     {
+      "filters": [
+       {
+        "propertyName": "firstname",
+        "operator": "EQ",
+        "value": "Ada"
+       },
+       {
+        "propertyName": "lastname",
+        "operator": "EQ",
+        "value": "Quill"
+       },
+       {
+        "propertyName": "hs_email_domain",
+        "operator": "EQ",
+        "value": "acme.example"
+       }
+      ]
+     }
+    ],
+    "properties": [
+     "email"
+    ],
+    "limit": 1
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "total": 1,
+    "results": [
+     {
+      "id": "501"
+     }
+    ]
+   }
+  }
+ }
+]
