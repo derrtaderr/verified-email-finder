@@ -49,6 +49,7 @@ status: current
 | CSV has a header only | `has no data rows` |
 | Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
 | Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...)` |
+| `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another waterfall run (pid N, started ...); wait for it, or use a different --out` |
 | Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
 | A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no run is active, delete it` |
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
@@ -92,5 +93,6 @@ Over MCP each refusal returns `isError: true` with the same text (flags named as
 - Foreign cache file: move it aside or pass `--cache <new path>`.
 - Interrupted, crashed or killed: re-run the same command (no `--overwrite` needed); every paid answer comes from the cache at $0, and the earlier attempts journal is kept beside the new one.
 - Cache in use: wait for the other run, or pass a different `--cache`.
+- `--out` in use: wait for the other run, or pass a different `--out`.
 - DROPPED / HALTED: fix the named key, re-run.
 - Foreign files in `--out`: choose another `--out` or pass `--overwrite`.

@@ -35,6 +35,7 @@ function validPrices(raw, problems) {
   return raw;
 }
 
+export const OUT_LOCK = '.waterfall-out.lock';
 export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
 
 function probe(dir) {
@@ -122,11 +123,15 @@ export function prepare(opts, env = process.env) {
   let cache;
   try { cache = openCache(cachePath, { fresh: !!opts.fresh }); } catch (e) { throw new Refusal(e.message); }
   if (cache.corruptLines) opts.warn?.(`cache ${cachePath} had ${cache.corruptLines} unreadable line(s); skipped them`);
-  // Last step of prepare: a real run takes the cache lock (released by execute, or on exit).
-  let release = () => {};
-  if (!opts.dryRun) {
-    try { release = acquireLock(cachePath, { warn: opts.warn }); } catch (e) { if (e instanceof LockBusy) throw new Refusal(e.message); throw e; }
-  }
+  // Last step of prepare: every run (dry or real) takes the out-dir lock, so two runs never write
+  // one out dir; a real run also takes the cache lock. Released by execute, on a throw, or on exit.
+  const locks = [];
+  const release = () => { while (locks.length) locks.pop()(); };
+  const take = (target, o) => {
+    try { locks.push(acquireLock(target, { warn: opts.warn, ...o })); } catch (e) { release(); if (e instanceof LockBusy) throw new Refusal(e.message); throw e; }
+  };
+  take(outDir, { path: join(outDir, OUT_LOCK), label: 'out dir', subject: `${flag.out} ${outDir}`, hint: `use a different ${flag.out}` });
+  if (!opts.dryRun) take(cachePath, {});
 
   // Anything that throws once the lock is held releases it (a long-lived MCP server would
   // otherwise be locked out of that cache until restart).

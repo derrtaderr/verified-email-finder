@@ -122,7 +122,8 @@ A test checks that both blocks above are exactly what the commands print, so the
 Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
 missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
 no `--max-cost` on a real run, an `--out` or `--cache` location that is not writable, a cache file
-that is not a waterfall cache, a cache already in use by another run, and output files in `--out` that waterfall did not write (pass
+that is not a waterfall cache, a cache already in use by another run, an `--out` directory another
+run (a dry run included) is writing, and output files in `--out` that waterfall did not write (pass
 `--overwrite` to replace them).
 
 ## Real runs

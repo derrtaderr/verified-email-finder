@@ -1,4 +1,4 @@
-// One writer per cache file across processes: an exclusive lockfile next to the cache.
+// One writer per cache file, and one run per out dir, across processes: an exclusive lockfile.
 import { writeFileSync, readFileSync, unlinkSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { hostname } from 'node:os';
@@ -14,7 +14,7 @@ const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 // Breaking a stale lock is serialized by a second exclusive file, <lock>.break. Inside it the lock
 // is re-read and removed only if it is still the same stale holder, so a racing run can never
 // remove the fresh lock another run just took. Returns true if this call removed the stale lock.
-function breakStale(path, held, me) {
+function breakStale(path, held, me, label) {
   const brk = `${path}.break`;
   for (let i = 0; i < 200; i++) {
     try {
@@ -23,7 +23,7 @@ function breakStale(path, held, me) {
       if (e.code !== 'EEXIST') throw e;
       const b = readJson(brk);
       if (b && b.host === me.host && Number.isInteger(b.pid) && !alive(b.pid)) {
-        throw new LockBusy(`cache lock ${brk} was left by a crashed run (pid ${b.pid}); if no run is active, delete it`);
+        throw new LockBusy(`${label} lock ${brk} was left by a crashed run (pid ${b.pid}); if no run is active, delete it`);
       }
       pause(5);
       continue;
@@ -39,11 +39,11 @@ function breakStale(path, held, me) {
       try { unlinkSync(brk); } catch { /* gone */ }
     }
   }
-  throw new LockBusy(`cache lock ${brk} is held by another run breaking a stale lock; try again`);
+  throw new LockBusy(`${label} lock ${brk} is held by another run breaking a stale lock; try again`);
 }
 
-export function acquireLock(cachePath, { warn = () => {} } = {}) {
-  const path = `${cachePath}.lock`;
+// Defaults describe the cache lock (<cache>.lock). The out-dir lock passes its own path and words.
+export function acquireLock(cachePath, { warn = () => {}, path = `${cachePath}.lock`, label = 'cache', subject = `cache ${cachePath}`, hint = 'use a different --cache' } = {}) {
   const me = { pid: process.pid, startedAt: new Date().toISOString(), host: hostname() };
   mkdirSync(dirname(path), { recursive: true });
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -64,14 +64,14 @@ export function acquireLock(cachePath, { warn = () => {} } = {}) {
     let held;
     try { held = JSON.parse(readFileSync(path, 'utf8')); } catch { held = null; }
     if (!held || !Number.isInteger(held.pid)) {
-      throw new LockBusy(`cache lock ${path} is unreadable; if no run is active, delete it`);
+      throw new LockBusy(`${label} lock ${path} is unreadable; if no run is active, delete it`);
     }
     // Stale only when we can prove it: same host and the pid is gone.
     if (held.host === me.host && !alive(held.pid)) {
-      if (breakStale(path, held, me)) warn(`removed a stale cache lock left by pid ${held.pid} (started ${held.startedAt})`);
+      if (breakStale(path, held, me, label)) warn(`removed a stale ${label} lock left by pid ${held.pid} (started ${held.startedAt})`);
       continue;
     }
-    throw new LockBusy(`cache ${cachePath} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or use a different --cache`);
+    throw new LockBusy(`${subject} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or ${hint}`);
   }
-  throw new LockBusy(`could not take the cache lock ${path}`);
+  throw new LockBusy(`could not take the ${label} lock ${path}`);
 }

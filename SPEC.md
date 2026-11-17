@@ -38,8 +38,8 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
 8. Refusals at start (exit 2, nothing spent): unknown adapter name, missing key for any listed
    adapter (all missing keys named at once), no `--verify`, no `--max-cost` on a real run (unless
    `--no-ceiling`), a price that is not a finite number >= 0, unreadable CSV, rows lacking the
-   inputs, an unwritable `--out` or cache location, a foreign cache file, and foreign output files
-   in `--out` (unless `--overwrite`).
+   inputs, an unwritable `--out` or cache location, a foreign cache file, a cache or an `--out` in
+   use by another run, and foreign output files in `--out` (unless `--overwrite`).
 9. Replay mode (`--replay <dir>`): adapters talk to recorded synthetic responses instead of the
    network; no keys needed. This powers the tests and the keyless demo.
 10. MCP server (`waterfall-mcp`, stdio, JSON-RPC 2.0) exposing the same engine.
@@ -160,6 +160,11 @@ Removing a stale lock is serialized by a second exclusive file, `<cache>.lock.br
 lock is re-read and removed only if it is still the same stale holder, so runs that start together
 after a crash end with exactly one holder. A break file left by a run that crashed mid-break
 refuses with its path (`if no run is active, delete it`).
+
+Out-dir lock: every run, a dry run included, takes `<out>/.waterfall-out.lock` the same way, before
+the cache lock. A second run on the same `--out` (a dry run, or a run on another cache) refuses at
+start naming the holder, so it can never rotate a live run's attempts journal or overwrite its
+`enriched.csv`. Runs one after another on one `--out` are unchanged.
 
 Rows whose `email` cell holds an address (contains `@`) are skipped (`already-has-email`, no CRM
 call, no spend) unless `--refind` (MCP `refind: true`). A cell without `@` (`N/A`, `-`, `null`,
