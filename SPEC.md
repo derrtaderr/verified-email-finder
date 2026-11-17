@@ -251,7 +251,11 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 ## 11. MCP surface
 
 `waterfall-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
-- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, overwrite?, outDir?, cache?, replay? }` -> totals + file paths
+- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, overwrite?, outDir?, cache?, replay? }` ->
+  `{ complete, degraded[], warnings[], run: { capped, suppression, dropped, halted, interrupted, crashed }, totals, capped, projection, byAdapter, files }`.
+  `degraded` holds one line per state the CLI reports (capped, DROPPED, HALTED, interrupted,
+  suppression off, `finders-unavailable` and `crm-unavailable` rows, every warning); `complete` is
+  true only when it is empty.
 - `plan_enrichment { ...same }` -> dry-run projection
 
 The same start refusals apply and return `isError: true` with the reason. Writes are confined to a

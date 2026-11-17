@@ -2,6 +2,27 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute, sep } from 'node:path';
 import { prepare, execute, Refusal } from './run.js';
+import { ADAPTERS } from './adapters/index.js';
+
+// Every state the CLI prints as a warning, DROPPED, HALTED, interrupted or (suppression off), as a
+// list an agent can read. Empty only when the run had none of them.
+function degradedStates(result, warnings) {
+  const run = result.ledger.run;
+  const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
+  const count = (reason) => result.unresolved.filter((r) => r.reason === reason).length;
+  const out = [];
+  if (run.capped) out.push('capped: the ceiling refused a paid call and the run made no further paid calls');
+  for (const d of run.dropped ?? []) out.push(`dropped ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
+  if (run.halted) out.push(`halted ${run.halted}; no further calls were made; check ${keyOf(run.halted.split(':')[0])}`);
+  if (run.interrupted) out.push('interrupted: the run stopped early; re-run to continue');
+  if (run.suppression === 'off') out.push('suppression off: no CRM check, people already in the CRM may have been bought');
+  const down = count('finders-unavailable');
+  if (down) out.push(`finders unavailable ${down} row(s): every finder errored; re-run later to retry them`);
+  const crm = count('crm-unavailable');
+  if (crm) out.push(`crm unavailable ${crm} row(s): not enriched; re-run once the CRM is reachable`);
+  for (const w of warnings) out.push(`warning: ${w}`);
+  return out;
+}
 
 // Writes are confined to one root: the server's cwd, WATERFALL_ROOT, or --root at start.
 // Symlinks are resolved through the deepest existing ancestor, so a link cannot escape.
@@ -46,15 +67,23 @@ export function createServer({ env = process.env, root } = {}) {
   const rootReal = realpathSync(resolve(root ?? env.WATERFALL_ROOT ?? process.cwd()));
   async function call(name, a = {}) {
     let p;
+    const warnings = [];
     try {
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
       const cache = confine(rootReal, a.cache ?? '.waterfall/cache.json', 'cache');
       p = prepare({
         surface: 'mcp', csv: a.path && resolve(rootReal, a.path), providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
-        out: outDir, cache, replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
+        out: outDir, cache, warn: (m) => warnings.push(m), replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
       }, env);
+      if (p.noCeiling && !p.dryRun) warnings.push('noCeiling: nothing caps spend on this run');
       const { result, paths } = await execute(p);
-      const body = { totals: result.ledger.totals, capped: result.ledger.run.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths };
+      const r = result.ledger.run;
+      const degraded = degradedStates(result, warnings);
+      const body = {
+        complete: degraded.length === 0, degraded, warnings,
+        run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted, crashed: r.crashed ?? null },
+        totals: result.ledger.totals, capped: r.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths,
+      };
       return { content: [{ type: 'text', text: JSON.stringify(body, null, 2) }], isError: false };
     } catch (e) {
       if (e instanceof Refusal) return { content: [{ type: 'text', text: `refused: ${e.message}` }], isError: true };

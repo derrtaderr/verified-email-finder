@@ -200,6 +200,13 @@ Two tools. `enrich_csv` runs the waterfall, and `plan_enrichment` is the dry run
 such as `{"hunter": 0.024}`), `fresh`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
 and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
 
+The result carries everything the CLI would have printed as a warning or a degraded state, so an
+agent cannot report a partial run as done: `complete` (false whenever anything below is set),
+`degraded` (one line each for capped, a dropped provider, a halt, an interrupt, suppression off,
+`finders-unavailable` and `crm-unavailable` rows, and every warning), `warnings` (a stale lock
+removed, unreadable cache lines, no ceiling), and `run` (`capped`, `suppression`, `dropped`,
+`halted`, `interrupted`, `crashed`), next to `totals`, `byAdapter`, `projection` and `files`.
+
 The server only writes inside its root: `--root`, else `WATERFALL_ROOT`, else the directory it was
 started in. Relative `path`, `outDir` and `cache` resolve inside the root, and an `outDir` or
 `cache` outside it (via `..`, an absolute path or a symlink) is refused. `outDir` defaults to the

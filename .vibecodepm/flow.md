@@ -55,7 +55,9 @@ status: current
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
 
 Over MCP each refusal returns `isError: true` with the same text (flags named as MCP fields:
-`maxCost`/`noCeiling`, `outDir`, `overwrite: true`).
+`maxCost`/`noCeiling`, `outDir`, `overwrite: true`). Every non-refusal degraded state below that
+the CLI prints also appears in the MCP result's `degraded` list (and warnings in `warnings`), with
+`complete: false`, so an agent cannot report a partial run as done.
 
 ## Non-refusal degraded states (run continues, recorded)
 
