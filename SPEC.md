@@ -105,6 +105,9 @@ documented "not found" status); the engine turns the throw into an `error` ledge
 
 Person input columns (case-insensitive): `first_name`, `last_name`, `domain`, optional `company`,
 `email`. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
+First and last name are trimmed once by the engine, so the finders, the CRM and the cache key all
+see the same value (a padded cell cannot cache a miss that a clean row is then served); output files
+keep the user's cells.
 
 ## 6. Verification rule
 

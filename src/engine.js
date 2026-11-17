@@ -147,9 +147,13 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
       unresolved.push({ ...row, reason: 'already-has-email' });
       continue;
     }
-    // Adapters and keys see the normalized domain; the output keeps the user's value.
+    // Adapters, the CRM and the cache key see trimmed names and the normalized domain, so a padded
+    // cell cannot cache a miss for a clean one; the output keeps the user's cells.
     // A placeholder email is not sent to the CRM as an address.
-    const person = { ...row, domain: normalizeDomain(row.domain), email: hasEmail(row.email) ? row.email : '' };
+    const person = {
+      ...row, first_name: String(row.first_name).trim(), last_name: String(row.last_name).trim(),
+      domain: normalizeDomain(row.domain), email: hasEmail(row.email) ? row.email : '',
+    };
 
     // Suppression BEFORE spend. A failed check is not proof the person is new, so no spend.
     if (crm) {
