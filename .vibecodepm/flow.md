@@ -50,6 +50,7 @@ status: current
 | Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
 | Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...)` |
 | Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
+| A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no run is active, delete it` |
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
 
 Over MCP each refusal returns `isError: true` with the same text (flags named as MCP fields:

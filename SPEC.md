@@ -154,6 +154,10 @@ Lock: a real run takes an exclusive lockfile `<cache>.lock` (created with `wx`; 
 host) at the end of prepare and removes it when the run ends or the process exits. A second
 process on the same cache refuses at start, nothing spent. A lock on this host whose pid is gone is
 removed with a warning; a lock from another host, or an unreadable one, refuses with its path.
+Removing a stale lock is serialized by a second exclusive file, `<cache>.lock.break`: inside it the
+lock is re-read and removed only if it is still the same stale holder, so runs that start together
+after a crash end with exactly one holder. A break file left by a run that crashed mid-break
+refuses with its path (`if no run is active, delete it`).
 
 Rows whose `email` cell holds an address (contains `@`) are skipped (`already-has-email`, no CRM
 call, no spend) unless `--refind` (MCP `refind: true`). A cell without `@` (`N/A`, `-`, `null`,

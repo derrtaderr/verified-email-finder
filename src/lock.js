@@ -8,6 +8,39 @@ export class LockBusy extends Error {}
 const alive = (pid) => {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 };
+const readJson = (path) => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return null; } };
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Breaking a stale lock is serialized by a second exclusive file, <lock>.break. Inside it the lock
+// is re-read and removed only if it is still the same stale holder, so a racing run can never
+// remove the fresh lock another run just took. Returns true if this call removed the stale lock.
+function breakStale(path, held, me) {
+  const brk = `${path}.break`;
+  for (let i = 0; i < 200; i++) {
+    try {
+      writeFileSync(brk, JSON.stringify(me) + '\n', { flag: 'wx' });
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      const b = readJson(brk);
+      if (b && b.host === me.host && Number.isInteger(b.pid) && !alive(b.pid)) {
+        throw new LockBusy(`cache lock ${brk} was left by a crashed run (pid ${b.pid}); if no run is active, delete it`);
+      }
+      pause(5);
+      continue;
+    }
+    try {
+      const now = readJson(path);
+      if (now && now.pid === held.pid && now.startedAt === held.startedAt && now.host === held.host) {
+        unlinkSync(path);
+        return true;
+      }
+      return false;
+    } finally {
+      try { unlinkSync(brk); } catch { /* gone */ }
+    }
+  }
+  throw new LockBusy(`cache lock ${brk} is held by another run breaking a stale lock; try again`);
+}
 
 export function acquireLock(cachePath, { warn = () => {} } = {}) {
   const path = `${cachePath}.lock`;
@@ -35,8 +68,7 @@ export function acquireLock(cachePath, { warn = () => {} } = {}) {
     }
     // Stale only when we can prove it: same host and the pid is gone.
     if (held.host === me.host && !alive(held.pid)) {
-      try { unlinkSync(path); } catch { /* raced */ }
-      warn(`removed a stale cache lock left by pid ${held.pid} (started ${held.startedAt})`);
+      if (breakStale(path, held, me)) warn(`removed a stale cache lock left by pid ${held.pid} (started ${held.startedAt})`);
       continue;
     }
     throw new LockBusy(`cache ${cachePath} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or use a different --cache`);
