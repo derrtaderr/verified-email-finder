@@ -167,6 +167,9 @@ lock is re-read and removed only if it is still the same stale holder, so runs t
 after a crash end with exactly one holder. A break file left by a run that crashed mid-break
 refuses with its path (`if no run is active, delete it`).
 
+An in-use refusal (either lock) names the lock file and says it may be deleted if no waterfall run
+is active, because after a reboot the recorded pid can belong to an unrelated live process.
+
 Out-dir lock: every run, a dry run included, takes `<out>/.waterfall-out.lock` the same way, before
 the cache lock. A second run on the same `--out` (a dry run, or a run on another cache) refuses at
 start naming the holder, so it can never rotate a live run's attempts journal or overwrite its

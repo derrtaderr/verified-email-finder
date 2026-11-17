@@ -48,8 +48,8 @@ status: current
 | CSV lacks required columns (no accepted header variant either) | `missing column(s): first_name, last_name, domain`, then `columns found: ...` and `<column> accepts: ...` for each |
 | CSV has a header only | `has no data rows` |
 | Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
-| Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...)` |
-| `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another waterfall run (pid N, started ...); wait for it, or use a different --out` |
+| Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...); wait for it, or use a different --cache; if no waterfall run is active (a pid can be reused after a reboot), delete <cache>.lock` |
+| `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another waterfall run (pid N, started ...); wait for it, or use a different --out; if no waterfall run is active (a pid can be reused after a reboot), delete <out>/.waterfall-out.lock` |
 | Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
 | A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no run is active, delete it` |
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
@@ -97,7 +97,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 - Adapter drift (provider changed its API): shows as outage lines with the HTTP status; set that provider aside in `--providers` and open an issue.
 - Foreign cache file: move it aside or pass `--cache <new path>`.
 - Interrupted, crashed or killed: re-run the same command (no `--overwrite` needed); every paid answer comes from the cache at $0, and the earlier attempts journal is kept beside the new one.
-- Cache in use: wait for the other run, or pass a different `--cache`.
-- `--out` in use: wait for the other run, or pass a different `--out`.
+- Cache in use: wait for the other run, or pass a different `--cache`. If no waterfall run is active (after a reboot a pid can belong to another program), delete the `<cache>.lock` the message names.
+- `--out` in use: wait for the other run, or pass a different `--out`. If no waterfall run is active, delete the `<out>/.waterfall-out.lock` the message names.
 - DROPPED / HALTED: fix the named key, re-run.
 - Foreign files in `--out`: choose another `--out` or pass `--overwrite`.

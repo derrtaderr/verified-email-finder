@@ -71,7 +71,7 @@ export function acquireLock(cachePath, { warn = () => {}, path = `${cachePath}.l
       if (breakStale(path, held, me, label)) warn(`removed a stale ${label} lock left by pid ${held.pid} (started ${held.startedAt})`);
       continue;
     }
-    throw new LockBusy(`${subject} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or ${hint}`);
+    throw new LockBusy(`${subject} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or ${hint}; if no waterfall run is active (a pid can be reused after a reboot), delete ${path}`);
   }
   throw new LockBusy(`could not take the ${label} lock ${path}`);
 }
