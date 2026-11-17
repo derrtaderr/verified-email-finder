@@ -128,14 +128,21 @@ export function prepare(opts, env = process.env) {
     try { release = acquireLock(cachePath, { warn: opts.warn }); } catch (e) { if (e instanceof LockBusy) throw new Refusal(e.message); throw e; }
   }
 
-  const transport = replay ? replayTransport(replay) : liveTransport();
-  const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
-  return {
-    rows, header, records: table.records, emailColumn: at.email, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
-    finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
-    outDir,
-    cachePath, cache, release,
-  };
+  // Anything that throws once the lock is held releases it (a long-lived MCP server would
+  // otherwise be locked out of that cache until restart).
+  try {
+    const transport = replay ? replayTransport(replay) : liveTransport();
+    const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
+    return {
+      rows, header, records: table.records, emailColumn: at.email, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
+      finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
+      outDir,
+      cachePath, cache, release,
+    };
+  } catch (e) {
+    release();
+    throw e;
+  }
 }
 
 const money = (n) => `$${n.toFixed(4)}`;
@@ -218,7 +225,12 @@ function rotatedName(dir, journalPath) {
 // Durable by construction: each attempt is appended to ledger.attempts.jsonl and each paid answer
 // to the cache journal as it happens. ledger.json and the CSVs are written atomically at the end,
 // and ledger.json is also written if the run crashes or is interrupted.
-export async function execute(p, { display = (x) => x, shouldStop } = {}) {
+export async function execute(p, opts = {}) {
+  // The lock is released however execute ends: done, crashed, or a throw before the engine starts.
+  try { return await executeHeld(p, opts); } finally { p.release?.(); }
+}
+
+async function executeHeld(p, { display = (x) => x, shouldStop } = {}) {
   const { cache } = p;
   mkdirSync(p.outDir, { recursive: true });
   const paths = { ledger: join(p.outDir, 'ledger.json') };
@@ -237,7 +249,6 @@ export async function execute(p, { display = (x) => x, shouldStop } = {}) {
     });
   } catch (e) {
     if (live) { live.run.crashed = String(e?.message ?? e); saveLedger(live); }
-    p.release?.();
     throw e;
   }
   if (!p.dryRun) {
@@ -252,7 +263,6 @@ export async function execute(p, { display = (x) => x, shouldStop } = {}) {
   result.ledger.totals.spentAllRuns = all.spent;
   result.ledger.totals.runsInOutDir = all.runs;
   saveLedger(result.ledger);
-  p.release?.();
   const shown = Object.fromEntries(Object.entries(paths).map(([k, v]) => [k, display(v)]));
   return { result, paths, summary: summarize(p, result, shown) };
 }

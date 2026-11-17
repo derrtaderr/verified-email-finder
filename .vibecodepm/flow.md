@@ -72,7 +72,7 @@ Over MCP each refusal returns `isError: true` with the same text (flags named as
 | 3 consecutive 401/403 from a finder | ledger `dropped` line, `run.dropped`, summary `DROPPED <name> ...; check <KEY>` |
 | 3 consecutive 401/403 from the verifier or CRM | ledger `halted` line, `run.halted`, summary `HALTED ...`; later rows reason `halted` |
 | Ctrl-C | in-flight call finishes; outputs and `ledger.json` written with `run.interrupted`; stderr `interrupted: saved N attempts ($X spent) ...`; exit 130; later rows reason `interrupted` |
-| Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; exit 1 |
+| Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; the locks are released; exit 1 (over MCP the next call on that cache runs) |
 | Dry run | summary `note: a dry run does not test finder or verifier keys` |
 | Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N`; run continues |
 | Unreadable cache lines | stderr `warning: cache ... had N unreadable line(s); skipped them`; run continues |

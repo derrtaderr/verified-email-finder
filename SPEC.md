@@ -151,7 +151,9 @@ overwritten. Keys: `finder:<adapter>:<first>|<last>|<domain>` (lowercased, trimm
 ledger line with `cached: true, cost: 0`. Two identical rows in one file pay once.
 
 Lock: a real run takes an exclusive lockfile `<cache>.lock` (created with `wx`; pid, start time,
-host) at the end of prepare and removes it when the run ends or the process exits. A second
+host) at the end of prepare and removes it when the run ends or the process exits, and on any
+throw after it is taken (prepare releases on its own errors, execute and the MCP call release in
+`finally`), so a long-lived MCP server is never locked out of a cache by a failed call. A second
 process on the same cache refuses at start, nothing spent. A lock on this host whose pid is gone is
 removed with a warning; a lock from another host, or an unreadable one, refuses with its path.
 Removing a stale lock is serialized by a second exclusive file, `<cache>.lock.break`: inside it the

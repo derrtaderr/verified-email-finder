@@ -45,10 +45,11 @@ export function createServer({ env = process.env, root } = {}) {
   let queue = Promise.resolve();
   const rootReal = realpathSync(resolve(root ?? env.WATERFALL_ROOT ?? process.cwd()));
   async function call(name, a = {}) {
+    let p;
     try {
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
       const cache = confine(rootReal, a.cache ?? '.waterfall/cache.json', 'cache');
-      const p = prepare({
+      p = prepare({
         surface: 'mcp', csv: a.path && resolve(rootReal, a.path), providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
         out: outDir, cache, replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
       }, env);
@@ -58,6 +59,8 @@ export function createServer({ env = process.env, root } = {}) {
     } catch (e) {
       if (e instanceof Refusal) return { content: [{ type: 'text', text: `refused: ${e.message}` }], isError: true };
       throw e;
+    } finally {
+      p?.release?.();
     }
   }
 
