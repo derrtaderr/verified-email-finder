@@ -201,7 +201,9 @@ Outcomes: crm `present|absent|error|halted`; finder
 (adapter `-`, kind `row`, with `reason`). Money is rounded to 6 decimals. `run.finders` is the
 ladder in the order it ran (sorted by price).
 
-`unresolved.csv` reasons: `already-has-email`, `missing-input`, `crm-unavailable`, `no-verified-address`, `ceiling`,
+`unresolved.csv` reasons: `already-has-email`, `missing-input`, `crm-unavailable`, `no-verified-address`,
+`finders-unavailable` (no finder gave an answer for the row: each errored or was dropped; nothing was
+bought; the summary prints `finders unavailable N` with the advice to re-run later), `ceiling`,
 `halted`, `interrupted`, `dry-run`, `dry-run-duplicate` (a duplicate person in a dry run, free in the
 real run).
 

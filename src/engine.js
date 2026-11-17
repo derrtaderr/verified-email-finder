@@ -181,6 +181,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     let accepted = null;
     let ceiling = false;
     let dry = false;
+    let answered = false; // some finder gave an answer (any outcome but an error) for this row
     for (let k = 0; k < ladder.length; k++) {
       const f = ladder[k];
       if (dropped.has(f.name) || ledger.run.halted) continue;
@@ -223,6 +224,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         const cost = email || f.billsOn === 'call' ? f.price : 0;
         fLine = record({ row: n, adapter: f.name, kind: 'finder', outcome: answerOutcome(email, person.domain), email, cost });
       }
+      answered = true;
       if (fLine.outcome === 'miss') continue;
       // An address off the company's domain is never written, and is not worth verifying.
       if (fLine.outcome === 'domain-mismatch' || fLine.outcome === 'malformed-address') { waste(fLine); continue; }
@@ -267,7 +269,8 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     } else {
       if (dry) projected.add(personKey(row));
       if (dry) record({ row: n, adapter: '-', kind: 'row', outcome: 'not-attempted', reason: 'dry-run' });
-      unresolved.push({ ...row, reason: dry ? 'dry-run' : ceiling ? 'ceiling' : 'no-verified-address' });
+      // No finder answered at all (each errored or was dropped): an outage, not a person without an address.
+      unresolved.push({ ...row, reason: dry ? 'dry-run' : ceiling ? 'ceiling' : answered ? 'no-verified-address' : 'finders-unavailable' });
     }
   }
 

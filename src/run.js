@@ -154,6 +154,8 @@ export function summarize(p, result, paths) {
     const other = t.unresolved - dups - (result.ledger.projection?.rowsNeedingSpend ?? 0);
     lines.push(`  would need spend ${result.ledger.projection?.rowsNeedingSpend ?? 0}${dups ? ` (+${dups} duplicate, free from cache)` : ''}${other ? `, ${other} unresolvable` : ''}`);
   } else lines.push(`  unresolved      ${t.unresolved}${paths.unresolved ? `  -> ${paths.unresolved}` : ''}`);
+  const down = result.unresolved.filter((r) => r.reason === 'finders-unavailable').length;
+  if (down) lines.push(`  finders unavailable ${down} (every finder errored; nothing was bought for these rows; re-run later to retry them)`);
   if (t.alreadyHadEmail) lines.push(`  already had an email ${t.alreadyHadEmail} (kept, not re-bought; pass --refind to look again)`);
   lines.push(`  spent ${money(t.spent)}, wasted ${money(t.wasted)} on answers the verifier rejected`);
   if ((t.runsInOutDir ?? 0) > 1) lines.push(`  spent across ${t.runsInOutDir} runs in this out dir ${money(t.spentAllRuns)}; the ceiling is per run`);

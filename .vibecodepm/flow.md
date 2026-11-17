@@ -66,6 +66,7 @@ Over MCP each refusal returns `isError: true` with the same text (flags named as
 | CRM check fails for a row | ledger `crm` line `error`; row unresolved, reason `crm-unavailable`, no spend on it |
 | Ceiling reached | ledger `refused-ceiling` line; `run.capped: true`; later rows `not-attempted` / reason `ceiling` |
 | Nothing verifies | row unresolved, reason `no-verified-address` |
+| Every finder errored (or was dropped) on a row | row unresolved, reason `finders-unavailable`; summary `finders unavailable N (every finder errored; ... re-run later to retry them)` |
 | Address off the company domain | finder line `domain-mismatch`, counted wasted, next provider tried |
 | 3 consecutive 401/403 from a finder | ledger `dropped` line, `run.dropped`, summary `DROPPED <name> ...; check <KEY>` |
 | 3 consecutive 401/403 from the verifier or CRM | ledger `halted` line, `run.halted`, summary `HALTED ...`; later rows reason `halted` |
@@ -83,7 +84,7 @@ Over MCP each refusal returns `isError: true` with the same text (flags named as
 ## Recovery
 
 - Refusal: fix what the message names, re-run. Nothing was spent.
-- Outages: re-run the same command. Outages were never cached, cached answers are free, so only the failed calls are retried.
+- Outages, including `finders-unavailable` rows: re-run the same command. Outages were never cached, cached answers are free, so only the failed calls are retried.
 - Capped: raise `--max-cost` and re-run. Everything already bought comes from the cache at $0.
 - `crm-unavailable`: re-run once the CRM is reachable.
 - Adapter drift (provider changed its API): shows as outage lines with the HTTP status; set that provider aside in `--providers` and open an issue.
