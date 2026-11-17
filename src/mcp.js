@@ -6,11 +6,16 @@ import { ADAPTERS } from './adapters/index.js';
 
 // Every state the CLI prints as a warning, DROPPED, HALTED, interrupted or (suppression off), as a
 // list an agent can read. Empty only when the run had none of them.
-function degradedStates(result, warnings) {
+export function degradedStates(result, warnings) {
   const run = result.ledger.run;
   const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
   const count = (reason) => result.unresolved.filter((r) => r.reason === reason).length;
   const out = [];
+  const errors = result.ledger.totals.errors;
+  if (errors) {
+    const by = Object.entries(result.ledger.byAdapter).filter(([, s]) => s.errors).map(([n, s]) => `${n} ${s.errors}`).join(', ');
+    out.push(`outages ${errors}: ${by}; outages are never cached, re-run later to retry them`);
+  }
   if (run.capped) out.push('capped: the ceiling refused a paid call and the run made no further paid calls');
   for (const d of run.dropped ?? []) out.push(`dropped ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
   if (run.halted) out.push(`halted ${run.halted}; no further calls were made; check ${keyOf(run.halted.split(':')[0])}`);
@@ -18,6 +23,8 @@ function degradedStates(result, warnings) {
   if (run.suppression === 'off') out.push('suppression off: no CRM check, people already in the CRM may have been bought');
   const down = count('finders-unavailable');
   if (down) out.push(`finders unavailable ${down} row(s): every finder errored; re-run later to retry them`);
+  const unjudged = count('verifier-unavailable');
+  if (unjudged) out.push(`verifier unavailable ${unjudged} row(s): the verifier errored, so these addresses were never judged; re-run later`);
   const crm = count('crm-unavailable');
   if (crm) out.push(`crm unavailable ${crm} row(s): not enriched; re-run once the CRM is reachable`);
   for (const w of warnings) out.push(`warning: ${w}`);

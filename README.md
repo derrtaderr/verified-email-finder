@@ -204,8 +204,9 @@ and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: tr
 
 The result carries everything the CLI would have printed as a warning or a degraded state, so an
 agent cannot report a partial run as done: `complete` (false whenever anything below is set),
-`degraded` (one line each for capped, a dropped provider, a halt, an interrupt, suppression off,
-`finders-unavailable` and `crm-unavailable` rows, and every warning), `warnings` (a stale lock
+`degraded` (one line each for adapter outages, capped, a dropped provider, a halt, an interrupt,
+suppression off, `finders-unavailable`, `verifier-unavailable` and `crm-unavailable` rows, and every
+warning), `warnings` (a stale lock
 removed, unreadable cache lines, no ceiling), and `run` (`capped`, `suppression`, `dropped`,
 `halted`, `interrupted`, `crashed`), next to `totals`, `byAdapter`, `projection` and `files`.
 
