@@ -85,7 +85,9 @@ A test checks that both blocks above are exactly what the commands print, so the
 
 1. **A provider's address is a claim, not an answer.** Every address goes to the verifier you name
    with `--verify`. Only `valid` is written to `enriched.csv`. Catch-all, risky, unknown, invalid
-   and a verifier outage all reject it, and the next provider is tried. `--verify` is required.
+   and a verifier outage all keep it out, and the next provider is tried. An outage is not a
+   verdict: if the verifier errored, the row reads `verifier-unavailable` (re-run later; the
+   provider's answer is cached) and the answer is not counted as wasted. `--verify` is required.
 2. **The address must be one valid address on the company's domain.** An answer that is not exactly
    one syntactically valid address (`a@x.com, b@acme.com`, `x@evil.com@acme.com`) is rejected as
    `malformed-address`. An address whose domain is not the row's

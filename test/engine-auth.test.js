@@ -51,7 +51,8 @@ test('three auth failures from the verifier halt all paid work; remaining rows s
   assert.equal(v.calls.length, 3);
   assert.equal(f.calls.length, 3);
   assert.match(r.ledger.run.halted, /v: 3 consecutive auth failures/);
-  assert.deepEqual(r.unresolved.map((x) => x.reason), ['no-verified-address', 'no-verified-address', 'no-verified-address', 'halted', 'halted']);
+  // The verifier never judged rows 1-3 (it failed auth), so they are verifier-unavailable, not rejected.
+  assert.deepEqual(r.unresolved.map((x) => x.reason), ['verifier-unavailable', 'verifier-unavailable', 'verifier-unavailable', 'halted', 'halted']);
 });
 
 test('three auth failures from the CRM halt the run before any spend', async () => {

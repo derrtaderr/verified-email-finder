@@ -182,6 +182,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     let ceiling = false;
     let dry = false;
     let answered = false; // some finder gave an answer (any outcome but an error) for this row
+    let unjudged = false; // the verifier errored on an address, so it was never judged
     for (let k = 0; k < ladder.length; k++) {
       const f = ladder[k];
       if (dropped.has(f.name) || ledger.run.halted) continue;
@@ -260,6 +261,8 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         if (vWhy) halt(n, verifier.name, 'verifier', vWhy);
       }
       if (status === 'valid') { accepted = { email, source: f.name, status }; break; }
+      // A verifier outage is not a verdict: nothing was rejected, so nothing is counted as wasted.
+      if (status === 'error') { unjudged = true; continue; }
       waste(fLine);
       waste(vLine);
     }
@@ -270,7 +273,9 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
       if (dry) projected.add(personKey(row));
       if (dry) record({ row: n, adapter: '-', kind: 'row', outcome: 'not-attempted', reason: 'dry-run' });
       // No finder answered at all (each errored or was dropped): an outage, not a person without an address.
-      unresolved.push({ ...row, reason: dry ? 'dry-run' : ceiling ? 'ceiling' : answered ? 'no-verified-address' : 'finders-unavailable' });
+      // An address the verifier could not judge may be valid: re-run later, not give up on the person.
+      const why = dry ? 'dry-run' : ceiling ? 'ceiling' : unjudged ? 'verifier-unavailable' : answered ? 'no-verified-address' : 'finders-unavailable';
+      unresolved.push({ ...row, reason: why });
     }
   }
 

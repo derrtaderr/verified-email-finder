@@ -66,7 +66,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | `--no-ceiling` given | stderr `warning: --no-ceiling: nothing caps spend on this run` |
 | No `--crm` | summary `(suppression off)`, ledger `run.suppression: "off"` |
 | Provider outage / HTTP error | ledger line `outcome: "error"` with the message; summary `outages N`; ladder moves on |
-| Verifier outage | ledger line `error`; address rejected; row unresolved if nothing else verifies |
+| Verifier outage | ledger line `error`; address kept out, not counted as wasted; row unresolved, reason `verifier-unavailable`, summary `verifier unavailable N (... re-run later to verify them from the cache)` if nothing else verifies |
 | CRM check fails for a row | ledger `crm` line `error`; row unresolved, reason `crm-unavailable`, no spend on it |
 | Ceiling reached | ledger `refused-ceiling` line; `run.capped: true`; later rows `not-attempted` / reason `ceiling` |
 | Nothing verifies | row unresolved, reason `no-verified-address` |
@@ -88,7 +88,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 ## Recovery
 
 - Refusal: fix what the message names, re-run. Nothing was spent.
-- Outages, including `finders-unavailable` rows: re-run the same command. Outages were never cached, cached answers are free, so only the failed calls are retried.
+- Outages, including `finders-unavailable` and `verifier-unavailable` rows: re-run the same command. Outages were never cached, cached answers are free, so only the failed calls are retried.
 - Capped: raise `--max-cost` and re-run. Everything already bought comes from the cache at $0.
 - `crm-unavailable`: re-run once the CRM is reachable.
 - Adapter drift (provider changed its API): shows as outage lines with the HTTP status; set that provider aside in `--providers` and open an issue.

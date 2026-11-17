@@ -117,7 +117,8 @@ keep the user's cells.
 ## 6. Verification rule
 
 `valid` is the only accepting status. `catch-all`, `risky`, `unknown`, `invalid`, a verifier error,
-and a verifier refused by the ceiling all reject the address. A rejected address sends the row to
+and a verifier refused by the ceiling all keep the address out of `enriched.csv`. Only a verdict is a
+rejection that counts as wasted; a verifier error leaves the row `verifier-unavailable`. A rejected address sends the row to
 the next finder. The verifier's verdict is cached per address; a verifier `error` result (or any
 unrecognised result) is an outage, thrown, and never cached.
 
@@ -219,7 +220,10 @@ ladder in the order it ran (sorted by price).
 
 `unresolved.csv` reasons: `already-has-email`, `missing-input`, `crm-unavailable`, `no-verified-address`,
 `finders-unavailable` (no finder gave an answer for the row: each errored or was dropped; nothing was
-bought; the summary prints `finders unavailable N` with the advice to re-run later), `ceiling`,
+bought; the summary prints `finders unavailable N` with the advice to re-run later),
+`verifier-unavailable` (the verifier errored on an address, so it was never judged; the finder
+answer is cached and is not counted as wasted; the summary prints `verifier unavailable N` with the
+advice to re-run later), `ceiling`,
 `halted`, `interrupted`, `dry-run`, `dry-run-duplicate` (a duplicate person in a dry run, free in the
 real run).
 
@@ -239,6 +243,7 @@ side files. Before the first paid call `--out` and the cache location must be wr
 marker, else `--overwrite` is required.
 
 `wasted` = cost of finder answers that were rejected + cost of the verifier calls that rejected them.
+A verifier error is not a rejection: the answer it failed to judge is not wasted.
 
 ## 10. Adapter five, specified: LinkedIn profile URL lookup
 
