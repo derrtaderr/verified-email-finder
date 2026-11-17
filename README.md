@@ -146,8 +146,12 @@ pass `--prices prices.json`, for example `{"hunter": 0.024, "apollo": 0.015}`. T
 on these prices, and the ceiling and the ledger use them. Prices must be plain numbers of dollars
 (a string such as `"0.05"`, a negative or an unknown adapter name refuses at start).
 
-Your CSV needs `first_name`, `last_name` and `domain` columns. Other columns pass through. If a
-row has an `email` column, the CRM check uses it.
+Your CSV needs a first name, a last name and a company domain column. A Clay export works as it is:
+headers match in any case or spacing, and the common export names are accepted (`First Name`,
+`Last Name`, `Company Domain`, `Website`, `Company Website`, `Work Email`, `Email Address`). A full
+website URL in the domain column is fine. If none matches, the refusal lists the columns it found
+and every name it accepts. Other columns pass through. If a row has an email column, the CRM check
+uses it, and the found address is written into that same column.
 
 Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
 

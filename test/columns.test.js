@@ -63,3 +63,27 @@ test('--refind looks again and overwrites the email only with a verified one', a
   assert.equal(r.code, 0, r.err);
   assert.match(r.read('enriched.csv'), /Ada,Quill,acme.example,ada.quill@acme.example,leadmagic/);
 });
+
+// NI-6: common export header variants map; a refusal lists the columns found and the names accepted.
+test('header variants map: First Name, Last Name, Company Domain, Work Email; the mapped email column is filled', async () => {
+  const r = await enrich('First Name,Last Name,Company Domain,Work Email,Email Opt Out\nAda,Quill,acme.example,,no\n');
+  assert.equal(r.code, 0, r.err);
+  const lines = r.read('enriched.csv').split('\n');
+  assert.equal(lines[0], 'First Name,Last Name,Company Domain,Work Email,Email Opt Out,email_source,email_verifier,email_status');
+  assert.equal(lines[1], 'Ada,Quill,acme.example,ada.quill@acme.example,no,leadmagic,millionverifier,valid');
+});
+
+test('a website column with a full URL is accepted as the domain', async () => {
+  const r = await enrich('firstname,lastname,Company Website\nAda,Quill,https://www.acme.example/about\n');
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.read('enriched.csv'), /ada\.quill@acme\.example/);
+});
+
+test('an unmappable header refuses, listing the columns found and the names each needed column accepts', async () => {
+  const r = await enrich('Full Name,Company Name,LinkedIn Profile\nAda Quill,Acme,x\n');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /missing column\(s\): first_name, last_name, domain/);
+  assert.match(r.err, /columns found: Full Name, Company Name, LinkedIn Profile/);
+  assert.match(r.err, /first_name accepts: first_name, First Name, firstname/);
+  assert.match(r.err, /domain accepts: domain, Company Domain, Website/);
+});

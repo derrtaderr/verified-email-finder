@@ -103,8 +103,13 @@ The engine never names a provider. It sees adapters:
 `fetch` wrapper or the replay reader. Adapters throw on transport error or non-2xx (except a
 documented "not found" status); the engine turns the throw into an `error` ledger line.
 
-Person input columns (case-insensitive): `first_name`, `last_name`, `domain`, optional `company`,
-`email`. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
+Person input columns: `first_name`, `last_name`, `domain`, optional `email`. Headers match after
+normalizing (lowercase; runs of anything not a letter or digit become one `_`) against an alias
+list, earlier aliases winning (`src/columns.js`): `first_name` also accepts `First Name`,
+`firstname`, `first`, `given_name`; `last_name` also `Last Name`, `lastname`, `last`, `surname`,
+`family_name`; `domain` also `Company Domain`, `Website`, `Company Website`, `company_url`,
+`website_url`; `email` also `Email Address`, `Work Email`, `Business Email`. A missing required
+column refuses, listing the columns found and the names each missing column accepts. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
 First and last name are trimmed once by the engine, so the finders, the CRM and the cache key all
 see the same value (a padded cell cannot cache a miss that a clean row is then served); output files
 keep the user's cells.
@@ -216,8 +221,8 @@ atomically (temp file, then rename) at the end; on a crash `ledger.json` is stil
 and the CLI exits 130 with a line saying what was saved.
 
 Output files: the user's header and cells pass through verbatim. Only the tool's columns are
-written: `email`, `email_source`, `email_verifier`, `email_status` in `enriched.csv` (an existing
-`email` column, matched case-insensitively, is replaced in place), `crm_id` and `reason` in the
+written: `email`, `email_source`, `email_verifier`, `email_status` in `enriched.csv` (the mapped email
+column, such as `Email` or `Work Email`, is replaced in place), `crm_id` and `reason` in the
 side files. Before the first paid call `--out` and the cache location must be writable, and
 `--out` may hold the output file names only if its `ledger.json` carries the `waterfall: "ledger"`
 marker, else `--overwrite` is required.

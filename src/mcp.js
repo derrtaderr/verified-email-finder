@@ -19,7 +19,7 @@ function confine(rootReal, p, label) {
 const schema = {
   type: 'object',
   properties: {
-    path: { type: 'string', description: 'leads CSV with first_name, last_name, domain' },
+    path: { type: 'string', description: 'leads CSV with first name, last name and domain columns (export headers such as First Name, Company Domain, Work Email are accepted)' },
     providers: { type: 'array', items: { type: 'string' }, description: 'finder adapters; run cheapest first' },
     verify: { type: 'string', description: 'verifier adapter; only its "valid" writes a row' },
     crm: { type: 'string', description: 'CRM adapter for suppression before spend' },

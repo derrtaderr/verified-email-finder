@@ -1,0 +1,7 @@
+First Name,Last Name,Full Name,Job Title,Company Name,Company Domain,LinkedIn Profile,Email
+  Ada ,Quill ,Ada Quill,VP Revenue,Acme,acme.example,https://linkedin.example/in/ada-quill,
+Bo,Reed,Bo Reed,Head of Sales,Acme,acme.example,https://linkedin.example/in/bo-reed,N/A
+Cy,Vale,Cy Vale,RevOps Lead,Acme,acme.example,https://linkedin.example/in/cy-vale,-
+Ada,Quill,Ada Quill,VP Revenue,Acme,acme.example,https://linkedin.example/in/ada-quill,null
+Dee,Moss,Dee Moss,CRO,Acme,acme.example,https://linkedin.example/in/dee-moss,dee.moss@acme.example
+Eve,,Eve,Sales Ops,Acme,acme.example,,

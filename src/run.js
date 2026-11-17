@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
+import { mapColumns, missingColumnsMessage, REQUIRED } from './columns.js';
 import { openCache } from './cache.js';
 import { acquireLock, LockBusy } from './lock.js';
 import { runWaterfall } from './engine.js';
@@ -11,7 +12,6 @@ import { liveTransport, replayTransport, REPLAY_KEY } from './transport.js';
 export class Refusal extends Error {}
 
 const list = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
-const REQUIRED = ['first_name', 'last_name', 'domain'];
 
 function pick(name, kind, problems) {
   const def = ADAPTERS[name];
@@ -103,15 +103,14 @@ export function prepare(opts, env = process.env) {
   // The user's header and cells are kept verbatim; the engine sees only the columns it needs.
   const table = parseCsvTable(readFileSync(csvPath, 'utf8'));
   const header = table.header;
-  const col = (name) => header.findIndex((h) => h.toLowerCase() === name);
-  const at = { first_name: col('first_name'), last_name: col('last_name'), domain: col('domain'), email: col('email') };
+  const at = mapColumns(header);
   const rows = table.records.map((rec, i) => {
     const r = { __i: i };
     for (const [k, j] of Object.entries(at)) if (j >= 0) r[k] = rec[j] ?? '';
     return r;
   });
   const absent = REQUIRED.filter((c) => at[c] < 0);
-  if (absent.length) problems.push(`${opts.csv} is missing column(s): ${absent.join(', ')}`);
+  if (absent.length) problems.push(missingColumnsMessage(opts.csv, header, absent));
   else if (!rows.length) problems.push(`${opts.csv} has no data rows`);
 
   if (problems.length) throw new Refusal(problems.join('\n'));
@@ -132,7 +131,7 @@ export function prepare(opts, env = process.env) {
   const transport = replay ? replayTransport(replay) : liveTransport();
   const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
   return {
-    rows, header, records: table.records, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
+    rows, header, records: table.records, emailColumn: at.email, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
     finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
     outDir,
     cachePath, cache, release,
@@ -178,7 +177,7 @@ function table(p, results, added) {
   const header = [...p.header];
   const slot = {};
   for (const c of added) {
-    const j = header.findIndex((h) => h.toLowerCase() === c);
+    const j = c === 'email' && p.emailColumn >= 0 ? p.emailColumn : header.findIndex((h) => h.toLowerCase() === c);
     slot[c] = j >= 0 ? j : header.push(c) - 1;
   }
   const out = results.map((r) => {

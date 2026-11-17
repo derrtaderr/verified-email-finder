@@ -13,7 +13,7 @@ status: current
 
 ## Happy path (real list)
 
-1. User exports a CSV with `first_name,last_name,domain` (plus any other columns).
+1. User exports a CSV with first name, last name and company domain columns (plus any other columns). A Clay export's own headers (`First Name`, `Last Name`, `Company Domain`, `Work Email`) are accepted as they are.
 2. Runs with `--dry-run`. Sees rows skipped in the CRM, rows that would need spend, the projected best and worst spend, and whether the ceiling binds. Nothing bought, cache untouched.
 3. Runs the same command without `--dry-run` and with `--max-cost`.
 4. Opens `enriched.csv` (only verifier-valid addresses, original columns kept, plus `email, email_source, email_verifier, email_status`).
@@ -45,7 +45,7 @@ status: current
 | `--out` or `--cache` location not writable | `is not writable` |
 | `--out` holds output files waterfall did not write | `not written by waterfall; pass --overwrite to replace` |
 | `--replay` dir missing | `does not exist` |
-| CSV lacks required columns | `missing column(s): first_name, last_name, domain` |
+| CSV lacks required columns (no accepted header variant either) | `missing column(s): first_name, last_name, domain`, then `columns found: ...` and `<column> accepts: ...` for each |
 | CSV has a header only | `has no data rows` |
 | Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
 | Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...)` |
