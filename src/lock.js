@@ -48,7 +48,8 @@ function breakStale(path, held, me, label) {
 export function acquireLock(cachePath, { warn = () => {}, path = `${cachePath}.lock`, label = 'cache', subject = `cache ${cachePath}`, hint = 'use a different --cache' } = {}) {
   const me = { pid: process.pid, startedAt: new Date().toISOString(), host: hostname() };
   mkdirSync(dirname(path), { recursive: true });
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let broke = 0;
+  for (let attempt = 0; attempt < 60; attempt++) {
     try {
       writeFileSync(path, JSON.stringify(me) + '\n', { flag: 'wx' });
       let released = false;
@@ -63,13 +64,22 @@ export function acquireLock(cachePath, { warn = () => {}, path = `${cachePath}.l
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
     }
-    let held;
-    try { held = JSON.parse(readFileSync(path, 'utf8')); } catch { held = null; }
+    // Another run may be between creating its lock and writing it: wait a moment before calling
+    // the file unreadable, so a racing run hears "in use", never "delete it".
+    let held = null;
+    let gone = false;
+    for (let i = 0; i < 40; i++) {
+      try { held = JSON.parse(readFileSync(path, 'utf8')); } catch (e) { held = null; if (e.code === 'ENOENT') { gone = true; break; } }
+      if (held && Number.isInteger(held.pid)) break;
+      pause(5);
+    }
+    if (gone) continue; // released meanwhile: try to take it
     if (!held || !Number.isInteger(held.pid)) {
       throw new LockBusy(`${label} lock ${path} is unreadable; if no run is active, delete it`);
     }
     // Stale only when we can prove it: same host and the pid is gone.
     if (held.host === me.host && !alive(held.pid)) {
+      if (++broke > 2) break;
       if (breakStale(path, held, me, label)) warn(`removed a stale ${label} lock left by pid ${held.pid} (started ${held.startedAt})`);
       continue;
     }

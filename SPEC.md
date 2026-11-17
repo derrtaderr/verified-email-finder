@@ -171,8 +171,12 @@ run is active, delete it`).
 An in-use refusal (either lock) names the lock file and says it may be deleted if no waterfall run
 is active, because after a reboot the recorded pid can belong to an unrelated live process.
 
+A lock file read between its creation and its write (another run is taking it) is re-read for up
+to 200 ms before it is called unreadable, so a racing run is told "in use", never to delete it.
+
 Out-dir lock: every run, a dry run included, takes `<out>/.waterfall-out.lock` the same way, before
-the cache lock. A second run on the same `--out` (a dry run, or a run on another cache) refuses at
+the cache lock and before the out dir's contents are inspected (so a racing run is told "in use",
+never that a live run's half-written journal is a foreign file to overwrite). A second run on the same `--out` (a dry run, or a run on another cache) refuses at
 start naming the holder, so it can never rotate a live run's attempts journal or overwrite its
 `enriched.csv`. Runs one after another on one `--out` are unchanged.
 

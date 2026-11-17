@@ -49,9 +49,11 @@ const isOurJournal = (path) => journalHeader(path)?.waterfall === 'attempts';
 const isOurOutDir = (dir) => isOurLedger(join(dir, 'ledger.json')) || isOurJournal(join(dir, 'ledger.attempts.jsonl'));
 
 // Everything that will be written is checked before the first paid call.
-function checkWritable({ outDir, cachePath, dryRun, overwrite, flag }) {
+function checkOutDir(outDir, flag) {
   if (existsSync(outDir) && !statSync(outDir).isDirectory()) throw new Refusal(`${flag.out} ${outDir} is a file, not a directory`);
   if (!probe(outDir)) throw new Refusal(`${flag.out} ${outDir} is not writable`);
+}
+function checkWritable({ outDir, cachePath, dryRun, overwrite, flag }) {
   if (!overwrite && !isOurOutDir(outDir)) {
     const foreign = OUTPUTS.filter((f) => existsSync(join(outDir, f)));
     if (foreign.length) throw new Refusal(`${flag.out} ${outDir} holds ${foreign.join(', ')} not written by waterfall; pass ${flag.overwrite} to replace`);
@@ -134,19 +136,26 @@ export function prepare(opts, env = process.env) {
   const cachePath = resolve(opts.cache ?? '.waterfall/cache.json');
   const outDir = resolve(opts.out ?? '.');
   const flag = mcp ? { out: 'outDir', cache: 'cache', overwrite: 'overwrite: true' } : { out: '--out', cache: '--cache', overwrite: '--overwrite' };
-  checkWritable({ outDir, cachePath, dryRun: !!opts.dryRun, overwrite: !!opts.overwrite, flag });
-  let cache;
-  try { cache = openCache(cachePath, { fresh: !!opts.fresh }); } catch (e) { throw new Refusal(e.message); }
-  if (cache.corruptLines) opts.warn?.(`cache ${cachePath} had ${cache.corruptLines} unreadable line(s); skipped them`);
-  // Last step of prepare: every run (dry or real) takes the out-dir lock, so two runs never write
-  // one out dir; a real run also takes the cache lock. Released by execute, on a throw, or on exit.
+  // Every run (dry or real) takes the out-dir lock BEFORE reading what is in the out dir, so a run
+  // racing a live one hears "in use", never that the live run's half-written files are foreign.
+  // A real run also takes the cache lock. Released by execute, on a throw, or on exit.
+  checkOutDir(outDir, flag);
   const locks = [];
   const release = () => { while (locks.length) locks.pop()(); };
   const take = (target, o) => {
     try { locks.push(acquireLock(target, { warn: opts.warn, ...o })); } catch (e) { release(); if (e instanceof LockBusy) throw new Refusal(e.message); throw e; }
   };
   take(outDir, { path: join(outDir, OUT_LOCK), label: 'out dir', subject: `${flag.out} ${outDir}`, hint: `use a different ${flag.out}` });
-  if (!opts.dryRun) take(cachePath, {});
+  let cache;
+  try {
+    checkWritable({ outDir, cachePath, dryRun: !!opts.dryRun, overwrite: !!opts.overwrite, flag });
+    try { cache = openCache(cachePath, { fresh: !!opts.fresh }); } catch (e) { throw new Refusal(e.message); }
+    if (cache.corruptLines) opts.warn?.(`cache ${cachePath} had ${cache.corruptLines} unreadable line(s); skipped them`);
+    if (!opts.dryRun) take(cachePath, {});
+  } catch (e) {
+    release();
+    throw e;
+  }
 
   // Anything that throws once the lock is held releases it (a long-lived MCP server would
   // otherwise be locked out of that cache until restart).
