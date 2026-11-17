@@ -76,3 +76,15 @@ test('a clean run says complete with nothing degraded', async () => {
   assert.deepEqual(body.warnings, []);
   assert.equal(body.complete, true);
 });
+
+// F10: the tools describe the result an agent must read, and the body carries no field that can
+// never be set (a crash is a JSON-RPC error, never a result body).
+test('tool descriptions name complete, degraded and warnings; run has no dead crashed field', async () => {
+  const tools = (await createServer({ env: {}, root: TMPROOT }).handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).result.tools;
+  for (const t of tools) for (const w of ['complete', 'degraded', 'warnings']) assert.match(t.description, new RegExp(`\\b${w}\\b`), `${t.name}: ${w}`);
+  const d = mkdtempSync(join(TMPROOT, 'wf-deg-'));
+  cpSync(fx('recordings'), join(d, 'rec'), { recursive: true });
+  writeFileSync(join(d, 'leads.csv'), 'first_name,last_name,domain\nAda,Quill,acme.example\n');
+  const body = await enrich(d);
+  assert.ok(!('crashed' in body.run), JSON.stringify(body.run));
+});

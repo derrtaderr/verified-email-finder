@@ -207,12 +207,15 @@ such as `{"hunter": 0.024}`), `fresh`, `overwrite`, `outDir`, `cache` and `repla
 and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
 
 The result carries everything the CLI would have printed as a warning or a degraded state, so an
-agent cannot report a partial run as done: `complete` (false whenever anything below is set),
-`degraded` (one line each for adapter outages, capped, a dropped provider, a halt, an interrupt,
+agent cannot report a partial run as done. `complete` is false whenever `degraded` is not empty.
+`degraded` has one line each for adapter outages, capped, a dropped provider, a halt, an interrupt,
 suppression off, `finders-unavailable`, `verifier-unavailable` and `crm-unavailable` rows, and every
-warning), `warnings` (a stale lock
-removed, unreadable cache lines, no ceiling), and `run` (`capped`, `suppression`, `dropped`,
-`halted`, `interrupted`, `crashed`), next to `totals`, `byAdapter`, `projection` and `files`.
+warning. `warnings` holds notices such as a removed stale lock, unreadable cache lines, no ceiling, a
+second column holding addresses, or two columns for one input. `run` has `capped`, `suppression`,
+`dropped`, `halted` and `interrupted`; `columns` names the email column read and any other holding
+addresses; `totals`, `byAdapter`, `projection` and `files` follow. A crash is a JSON-RPC error, not
+a result (`ledger.json` still records `run.crashed`). The tool descriptions tell the agent all of
+this.
 
 The server only writes inside its root: `--root`, else `WATERFALL_ROOT`, else the directory it was
 started in. Relative `path`, `outDir` and `cache` resolve inside the root, and an `outDir` or

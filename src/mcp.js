@@ -64,9 +64,10 @@ const schema = {
   required: ['path', 'providers', 'verify'],
 };
 
+const RESULT = ' The result is JSON: complete is true only when degraded is empty; degraded lists every outage, cap, dropped or halted adapter, interrupt, suppression-off and unavailable-row state, plus each warning; warnings holds notices such as a removed stale lock or a second email column; run, columns, totals, byAdapter, projection and files follow. Do not report the run as done when complete is false. A crash is a JSON-RPC error, not a result.';
 const TOOLS = [
-  { name: 'enrich_csv', description: 'Enrich a CSV on your own provider keys: verified-only writes, cache, CRM suppression before spend, hard cost ceiling, per-attempt ledger.', inputSchema: schema },
-  { name: 'plan_enrichment', description: 'Dry run: no paid calls. CRM suppression and cache only; projects best and worst spend against the ceiling.', inputSchema: schema },
+  { name: 'enrich_csv', description: `Enrich a CSV on your own provider keys: verified-only writes, cache, CRM suppression before spend, hard cost ceiling, per-attempt ledger.${RESULT}`, inputSchema: schema },
+  { name: 'plan_enrichment', description: `Dry run: no paid calls. CRM suppression and cache only; projects best and worst spend against the ceiling.${RESULT}`, inputSchema: schema },
 ];
 
 export function createServer({ env = process.env, root } = {}) {
@@ -88,7 +89,7 @@ export function createServer({ env = process.env, root } = {}) {
       const degraded = degradedStates(result, warnings);
       const body = {
         complete: degraded.length === 0, degraded, warnings,
-        run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted, crashed: r.crashed ?? null },
+        run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted },
         columns: { email: p.emailInfo?.used ?? null, alsoHoldingEmail: p.emailInfo?.also ?? [] },
         totals: result.ledger.totals, capped: r.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths,
       };
