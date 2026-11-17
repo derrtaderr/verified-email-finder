@@ -177,3 +177,11 @@ test('a cache with unreadable lines runs and warns how many were skipped', async
 test('--help says the ceiling is per run', async () => {
   assert.match((await run(['--help'])).out, /--max-cost N .*per run/s);
 });
+
+// F9: a CSV path that is a directory is a refusal (exit 2, cannot read), not a crash.
+test('a CSV path that is a directory refuses with cannot read, exit 2', async () => {
+  const d = tmp();
+  const r = await run(['enrich', d, '--providers', 'leadmagic', '--verify', 'millionverifier', '--replay', fx('recordings'), '--max-cost', '1']);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /refused: cannot read /);
+});

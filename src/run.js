@@ -68,7 +68,8 @@ export function prepare(opts, env = process.env) {
   const problems = [];
   if (!opts.csv) throw new Refusal('a leads CSV path is required');
   const csvPath = resolve(opts.csv);
-  if (!existsSync(csvPath)) throw new Refusal(`cannot read ${opts.csv}`);
+  let csvText;
+  try { csvText = readFileSync(csvPath, 'utf8'); } catch (e) { throw new Refusal(`cannot read ${opts.csv}${e.code === 'EISDIR' ? ' (it is a directory)' : ''}`); }
   const finderNames = list(opts.providers);
   if (!finderNames.length) problems.push('--providers is required (comma-separated finder adapters)');
   if (!opts.verify) problems.push('--verify is required: a provider address is a claim until a verifier calls it valid');
@@ -104,7 +105,7 @@ export function prepare(opts, env = process.env) {
   }
 
   // The user's header and cells are kept verbatim; the engine sees only the columns it needs.
-  const table = parseCsvTable(readFileSync(csvPath, 'utf8'));
+  const table = parseCsvTable(csvText);
   const header = table.header;
   const at = mapColumns(header);
   // An address in any column that holds addresses counts as the person's existing email, so a

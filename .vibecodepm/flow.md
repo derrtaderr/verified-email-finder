@@ -28,7 +28,7 @@ status: current
 | No arguments | usage text (exit 2) |
 | Unknown command | `unknown command` |
 | Unknown flag | `unknown flag` |
-| CSV path missing or unreadable | `cannot read` |
+| CSV path missing, unreadable, or a directory | `cannot read` |
 | No `--providers` | `--providers is required` |
 | No `--verify` | `--verify is required` |
 | Unknown adapter name | `unknown adapter "x" (known: ...)` |
