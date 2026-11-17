@@ -47,6 +47,9 @@ const answerOutcome = (email, companyDomain) => (!email ? 'miss'
   : !isSingleAddress(email) ? 'malformed-address'
   : onCompanyDomain(email, companyDomain) ? 'hit' : 'domain-mismatch');
 
+// A cell counts as an address only if it holds an @; N/A, -, null, TBD and blanks are placeholders.
+export const hasEmail = (cell) => String(cell ?? '').includes('@');
+
 const hasInputs = (p) => ['first_name', 'last_name', 'domain'].every((k) => String(p[k] ?? '').trim());
 
 export async function runWaterfall({ rows, finders, verifier, crm = null, cache = null, maxCost, dryRun = false, mode = 'live', refind = false, onStart, onAttempt, shouldStop = () => false }) {
@@ -138,14 +141,15 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
       continue;
     }
     // A row that already has an email is not re-bought unless asked (--refind).
-    if (!refind && String(row.email ?? '').trim()) {
+    if (!refind && hasEmail(row.email)) {
       record({ row: n, adapter: '-', kind: 'row', outcome: 'skipped', reason: 'already-has-email' });
       ledger.totals.alreadyHadEmail++;
       unresolved.push({ ...row, reason: 'already-has-email' });
       continue;
     }
     // Adapters and keys see the normalized domain; the output keeps the user's value.
-    const person = { ...row, domain: normalizeDomain(row.domain) };
+    // A placeholder email is not sent to the CRM as an address.
+    const person = { ...row, domain: normalizeDomain(row.domain), email: hasEmail(row.email) ? row.email : '' };
 
     // Suppression BEFORE spend. A failed check is not proof the person is new, so no spend.
     if (crm) {

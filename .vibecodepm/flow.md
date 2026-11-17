@@ -74,7 +74,8 @@ Over MCP each refusal returns `isError: true` with the same text (flags named as
 | Dry run | summary `note: a dry run does not test finder or verifier keys` |
 | Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N`; run continues |
 | Unreadable cache lines | stderr `warning: cache ... had N unreadable line(s); skipped them`; run continues |
-| Row already has an email | ledger `skipped` line, reason `already-has-email`; summary `already had an email N`; `--refind` overrides |
+| Row already has an email (the cell contains `@`) | ledger `skipped` line, reason `already-has-email`; summary `already had an email N`; `--refind` overrides |
+| Email cell holds a placeholder (`N/A`, `-`, `null`, no `@`) | treated as blank; the row is enriched |
 | Finder answer not one valid address | finder line `malformed-address`, counted wasted, next provider tried |
 | More than one run kept in `--out` | summary `spent across N runs in this out dir $X; the ceiling is per run` |
 | Row lacks inputs | row unresolved, reason `missing-input` |

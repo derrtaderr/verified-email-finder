@@ -147,8 +147,9 @@ host) at the end of prepare and removes it when the run ends or the process exit
 process on the same cache refuses at start, nothing spent. A lock on this host whose pid is gone is
 removed with a warning; a lock from another host, or an unreadable one, refuses with its path.
 
-Rows whose `email` cell is non-empty are skipped (`already-has-email`, no CRM call, no spend)
-unless `--refind` (MCP `refind: true`).
+Rows whose `email` cell holds an address (contains `@`) are skipped (`already-has-email`, no CRM
+call, no spend) unless `--refind` (MCP `refind: true`). A cell without `@` (`N/A`, `-`, `null`,
+`TBD`, blank) is a placeholder: the row is enriched, and the CRM is not asked about the placeholder.
 
 Suppression: before any finder runs for a row, `crm.lookup(person)` (first+last+email-domain, ORed
 with the email when present). `present` -> `skipped-in-crm.csv` with `crm_id`. `error` -> unresolved,

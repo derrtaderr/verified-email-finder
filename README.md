@@ -100,8 +100,9 @@ A test checks that both blocks above are exactly what the commands print, so the
    bought, and the file is never rewritten or truncated. Re-runs and duplicate rows are free. Outages
    are never cached, so the next run retries them. One run writes a cache at a time: a second run on
    the same cache refuses at start, naming the pid that holds it (a lock left by a killed run is
-   detected and removed). A row whose email cell is already filled is skipped
-   (`already-has-email`) unless you pass `--refind`.
+   detected and removed). A row whose email cell already holds an address (anything with an `@`)
+   is skipped (`already-has-email`) unless you pass `--refind`. Placeholders such as `N/A`, `-` or
+   `null` are not addresses, so those rows are enriched like blank ones.
 5. **The ceiling refuses before it is crossed.** `--max-cost 20` means a call is refused if what has
    been spent plus that call's price would pass $20. The refusal is a ledger line, and the run makes
    no further paid calls. A real run needs `--max-cost`, or an explicit `--no-ceiling`. **The ceiling

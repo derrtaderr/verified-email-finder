@@ -14,7 +14,8 @@ export const USAGE = `waterfall enrich <leads.csv> --providers <finder,...> --ve
   --cache path        answer cache (.waterfall/cache.json)
   --fresh             ignore cached answers (re-buys them)
   --overwrite         replace output files in --out that waterfall did not write
-  --refind            also enrich rows whose email cell is already filled (skipped by default)
+  --refind            also enrich rows whose email cell already holds an address (skipped by
+                      default; a cell without @, such as N/A or -, is treated as blank)
   --prices file.json  override per-call prices, e.g. {"hunter": 0.024}
   --replay dir        use recorded responses instead of the network (no keys needed)
 

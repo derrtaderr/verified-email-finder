@@ -30,7 +30,7 @@ const schema = {
     noCeiling: { type: 'boolean', description: 'run without maxCost; required to be explicit for a real run' },
     prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name' },
     fresh: { type: 'boolean', description: 'ignore cached answers (re-buys them)' },
-    refind: { type: 'boolean', description: 'also enrich rows whose email is already filled (skipped by default)' },
+    refind: { type: 'boolean', description: 'also enrich rows whose email cell already holds an address (skipped by default; a cell without @ such as N/A is blank)' },
     overwrite: { type: 'boolean', description: 'replace output files in outDir that waterfall did not write' },
   },
   required: ['path', 'providers', 'verify'],
