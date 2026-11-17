@@ -51,7 +51,7 @@ status: current
 | Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...); wait for it, or use a different --cache; if no waterfall run is active (a pid can be reused after a reboot), delete <cache>.lock` |
 | `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another waterfall run (pid N, started ...); wait for it, or use a different --out; if no waterfall run is active (a pid can be reused after a reboot), delete <out>/.waterfall-out.lock` |
 | Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
-| A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no run is active, delete it` |
+| A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no waterfall run is active, delete it`, or for an empty one `... has been held for over a second (left by a killed run, or unreadable); if no waterfall run is active, delete it` |
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
 
 Over MCP each refusal returns `isError: true` with the same text (flags named as MCP fields:

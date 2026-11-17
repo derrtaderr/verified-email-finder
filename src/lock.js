@@ -23,7 +23,7 @@ function breakStale(path, held, me, label) {
       if (e.code !== 'EEXIST') throw e;
       const b = readJson(brk);
       if (b && b.host === me.host && Number.isInteger(b.pid) && !alive(b.pid)) {
-        throw new LockBusy(`${label} lock ${brk} was left by a crashed run (pid ${b.pid}); if no run is active, delete it`);
+        throw new LockBusy(`${label} lock ${brk} was left by a crashed run (pid ${b.pid}); if no waterfall run is active, delete it`);
       }
       pause(5);
       continue;
@@ -39,7 +39,9 @@ function breakStale(path, held, me, label) {
       try { unlinkSync(brk); } catch { /* gone */ }
     }
   }
-  throw new LockBusy(`${label} lock ${brk} is held by another run breaking a stale lock; try again`);
+  // Breaking takes microseconds. A break file still there after a second (an empty one from a kill
+  // between create and write, or one whose holder hung) is a leftover.
+  throw new LockBusy(`${label} lock ${brk} has been held for over a second (left by a killed run, or unreadable); if no waterfall run is active, delete it`);
 }
 
 // Defaults describe the cache lock (<cache>.lock). The out-dir lock passes its own path and words.

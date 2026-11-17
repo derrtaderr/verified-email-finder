@@ -164,8 +164,9 @@ process on the same cache refuses at start, nothing spent. A lock on this host w
 removed with a warning; a lock from another host, or an unreadable one, refuses with its path.
 Removing a stale lock is serialized by a second exclusive file, `<cache>.lock.break`: inside it the
 lock is re-read and removed only if it is still the same stale holder, so runs that start together
-after a crash end with exactly one holder. A break file left by a run that crashed mid-break
-refuses with its path (`if no run is active, delete it`).
+after a crash end with exactly one holder. A break file left by a run that crashed mid-break (a
+dead pid, or an empty file still there after a second) refuses with its path (`if no waterfall
+run is active, delete it`).
 
 An in-use refusal (either lock) names the lock file and says it may be deleted if no waterfall run
 is active, because after a reboot the recorded pid can belong to an unrelated live process.
