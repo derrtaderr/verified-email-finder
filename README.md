@@ -13,9 +13,10 @@ waterfall enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
 ```
 
 Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json` and
-`ledger.attempts.jsonl`. Every column of your CSV passes through unchanged; only `email`,
-`email_source`, `email_verifier` and `email_status` (and `crm_id`, `reason` in the side files) are
-written by the tool.
+`ledger.attempts.jsonl`. Every column of your CSV passes through unchanged. The tool writes only
+your email column (`email`, or the export's `Email`, `Work Email` and the like; `email` is added if
+there is none), `email_source`, `email_verifier` and `email_status` (and `crm_id`, `reason` in the
+side files).
 
 ## Who this is for, and who it is not for
 

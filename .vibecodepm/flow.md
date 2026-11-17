@@ -16,7 +16,7 @@ status: current
 1. User exports a CSV with first name, last name and company domain columns (plus any other columns). A Clay export's own headers (`First Name`, `Last Name`, `Company Domain`, `Work Email`) are accepted as they are.
 2. Runs with `--dry-run`. Sees rows skipped in the CRM, rows that would need spend, the projected best and worst spend, and whether the ceiling binds. Nothing bought, cache untouched.
 3. Runs the same command without `--dry-run` and with `--max-cost`.
-4. Opens `enriched.csv` (only verifier-valid addresses, original columns kept, plus `email, email_source, email_verifier, email_status`).
+4. Opens `enriched.csv` (only verifier-valid addresses, original columns kept): the address in the mapped email column (`email`, or a Clay `Email` / `Work Email`; `email` is added if there is none), plus `email_source, email_verifier, email_status`.
 5. Reads `skipped-in-crm.csv` (with `crm_id`) and `unresolved.csv` (with `reason`).
 6. Reads `ledger.json` `totals.wasted` and `byAdapter` to see which provider's answers were thrown away.
 7. Re-runs later on an overlapping list. Cached people cost $0 (cache hits counted in the summary).
@@ -77,7 +77,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | Ctrl-C | in-flight call finishes; outputs and `ledger.json` written with `run.interrupted`; stderr `interrupted: saved N attempts ($X spent) ...`; exit 130; later rows reason `interrupted` |
 | Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; the locks are released; exit 1 (over MCP the next call on that cache runs) |
 | Dry run | summary `note: a dry run does not test finder or verifier keys` |
-| Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N`; run continues |
+| Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N` (cache) or `warning: removed a stale out dir lock left by pid N` (`--out`); run continues |
 | More than one column holds email addresses | stderr `warning: more than one column holds email addresses: using X, also reading Y ...`; summary `email column X; also holding addresses: Y`; an address in any of them counts as existing |
 | Two columns match one input (`First Name` and `first_name`) | stderr `warning: first_name matches more than one column: using "..." (column N); ignoring ...` |
 | CSV has an email column | summary (and dry run) `email column <name>` |

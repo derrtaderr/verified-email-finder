@@ -14,7 +14,9 @@ function* walk(dir) {
   }
 }
 // Spelled in pieces so this file does not trip its own scan.
-const FORBIDDEN = [['life', '_os'], ['/wee', 'kly'], ['gtm-', 'loops'], ['artifact-', 'slates'], ['build-', 'lanes'], ['orches', 'trator']].map((x) => x.join(''));
+const FORBIDDEN = [['life', '_os'], ['/wee', 'kly'], ['gtm-', 'loops'], ['artifact-', 'slates'], ['build-', 'lanes'], ['orches', 'trator'],
+  // Internal process words: a public reader has no review record or work queue to look up.
+  ['review ', 'pass'], ['PR ', '#1'], ['fix ', 'wave'], ['the row ', 'says'], ['queue ', 'row']].map((x) => x.join(''));
 
 test('the repo is safe to make public: no private workspace references', () => {
   assert.ok(!existsSync(join(root, 'WIRING.md')), 'WIRING.md belongs in the build report, not the repo');
@@ -30,4 +32,15 @@ test('the ship-check contract files say they are current', () => {
     const fm = readFileSync(join(root, f), 'utf8').split('---')[1] ?? '';
     assert.match(fm, /^status: current$/m, f);
   }
+});
+
+// F11: the docs say which column the found address is written to (an export's Work Email, not only
+// "email"), and the flow names both locks.
+test('README and flow say the found address goes into the mapped email column, and flow names the out-dir lock', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const flow = readFileSync(join(root, '.vibecodepm/flow.md'), 'utf8');
+  assert.doesNotMatch(readme, /only `email`,\s*`email_source`/);
+  assert.match(readme, /your email column \(`email`, or the export's `Email`, `Work Email`/);
+  assert.match(flow, /^4\. .*the address in the mapped email column/m);
+  assert.match(flow, /removed a stale out dir lock/);
 });
