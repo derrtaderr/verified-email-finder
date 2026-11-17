@@ -78,6 +78,9 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; the locks are released; exit 1 (over MCP the next call on that cache runs) |
 | Dry run | summary `note: a dry run does not test finder or verifier keys` |
 | Stale lock from a killed run | stderr `warning: removed a stale cache lock left by pid N`; run continues |
+| More than one column holds email addresses | stderr `warning: more than one column holds email addresses: using X, also reading Y ...`; summary `email column X; also holding addresses: Y`; an address in any of them counts as existing |
+| Two columns match one input (`First Name` and `first_name`) | stderr `warning: first_name matches more than one column: using "..." (column N); ignoring ...` |
+| CSV has an email column | summary (and dry run) `email column <name>` |
 | Unreadable cache lines | stderr `warning: cache ... had N unreadable line(s); skipped them`; run continues |
 | Row already has an email (the cell contains `@`) | ledger `skipped` line, reason `already-has-email`; summary `already had an email N`; `--refind` overrides |
 | Email cell holds a placeholder (`N/A`, `-`, `null`, no `@`) | treated as blank; the row is enriched |

@@ -89,6 +89,7 @@ export function createServer({ env = process.env, root } = {}) {
       const body = {
         complete: degraded.length === 0, degraded, warnings,
         run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted, crashed: r.crashed ?? null },
+        columns: { email: p.emailInfo?.used ?? null, alsoHoldingEmail: p.emailInfo?.also ?? [] },
         totals: result.ledger.totals, capped: r.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths,
       };
       return { content: [{ type: 'text', text: JSON.stringify(body, null, 2) }], isError: false };

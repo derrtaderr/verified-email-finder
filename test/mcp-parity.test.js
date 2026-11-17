@@ -33,7 +33,7 @@ test('MCP: verifier down for an address -> complete false, outages and verifier-
 const NEUTRAL = [/^waterfall /, /^ {2}ladder /, /^ {2}enriched /, /^ {2}skipped in CRM /, /^ {2}unresolved /, /^ {2}would need spend /,
   /^ {2}spent \$/, /^ {2}cache hits /, /^ {4}\S+ +\d+ calls /, /^ {2}ledger -> /, /^ {2}projected spend /, /^ {2}note: a dry run /];
 // Informational lines: true and useful, and the run is still complete.
-const INFO = [/^ {2}already had an email /, /^ {2}spent across \d+ runs /];
+const INFO = [/^ {2}already had an email /, /^ {2}spent across \d+ runs /, /^ {2}email column /];
 
 const down = (status = 500) => Object.assign(new Error(`HTTP ${status}`), { status });
 const v = (verdicts = { 'ada@acme.example': 'valid', 'bo@acme.example': 'valid' }) => verifier('v', 0.002, verdicts);
@@ -50,6 +50,7 @@ const SCENARIOS = {
   'no crm, clean': () => ({ finders: [finder('a', 0.01, { 'Ada Quill': 'ada@acme.example' })], verifier: v() }),
   'already had an email': () => ({ finders: [finder('a', 0.01, {})], verifier: v(), crm: crm('c', {}), rows: [{ ...person('Ada', 'Quill'), email: 'a@acme.example' }] }),
   'dry run': () => ({ finders: [finder('a', 0.01, {})], verifier: v(), crm: crm('c', {}), dryRun: true }),
+  'email column named': () => ({ finders: [finder('a', 0.01, {})], verifier: v(), crm: crm('c', {}), p: { emailInfo: { used: 'Email', also: [] } } }),
   interrupted: () => ({ finders: [finder('a', 0.01, {})], verifier: v(), crm: crm('c', {}), shouldStop: () => true }),
 };
 
@@ -57,7 +58,7 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
   test(`parity: every degraded state the CLI prints is in the MCP result (${name})`, async () => {
     const s = make();
     const result = await runWaterfall({ rows: s.rows ?? rows(), maxCost: s.maxCost ?? 1, mode: 'replay', ...s });
-    const text = summarize({ mode: 'replay', dryRun: !!s.dryRun, maxCost: s.maxCost ?? 1 }, result, { ledger: 'ledger.json' });
+    const text = summarize({ mode: 'replay', dryRun: !!s.dryRun, maxCost: s.maxCost ?? 1, ...s.p }, result, { ledger: 'ledger.json' });
     const degraded = degradedStates(result, []);
     const joined = degraded.join('\n').toLowerCase();
     for (const line of text.trimEnd().split('\n')) {

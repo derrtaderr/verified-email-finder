@@ -109,7 +109,12 @@ list, earlier aliases winning (`src/columns.js`): `first_name` also accepts `Fir
 `firstname`, `first`, `given_name`; `last_name` also `Last Name`, `lastname`, `last`, `surname`,
 `family_name`; `domain` also `Company Domain`, `Website`, `Company Website`, `company_url`,
 `website_url`; `email` also `Email Address`, `Work Email`, `Business Email`. A missing required
-column refuses, listing the columns found and the names each missing column accepts. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
+column refuses, listing the columns found and the names each missing column accepts.
+When two columns match one input the earlier alias, then the leftmost, is used and a warning names
+the one used and the ones ignored. Any other column whose header contains `email` and that holds an
+`@` in some cell (`Work Email` beside `Email`, `Contact Email`) is also read: an address in any of
+them counts as existing (`already-has-email`, `--refind` overrides), a warning names them, and the
+summary and dry run print `email column <used>; also holding addresses: <others>`. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
 First and last name are trimmed once by the engine, so the finders, the CRM and the cache key all
 see the same value (a padded cell cannot cache a miss that a clean row is then served); output files
 keep the user's cells.

@@ -154,7 +154,11 @@ headers match in any case or spacing, and the common export names are accepted (
 `Last Name`, `Company Domain`, `Website`, `Company Website`, `Work Email`, `Email Address`). A full
 website URL in the domain column is fine. If none matches, the refusal lists the columns it found
 and every name it accepts. Other columns pass through. If a row has an email column, the CRM check
-uses it, and the found address is written into that same column.
+uses it, and the found address is written into that same column. The summary names the column it
+read as email. If another column also holds addresses (a filled `Work Email` beside a blank
+`Email`, or a `Contact Email`), an address in any of them counts as existing, so that person is not
+bought again, and a warning names the columns (`--refind` looks again). Two columns for one input,
+such as `First Name` and `first_name`, get a warning naming the one used.
 
 Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
 

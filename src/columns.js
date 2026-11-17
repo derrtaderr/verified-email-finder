@@ -25,6 +25,24 @@ export function mapColumns(header) {
   return at;
 }
 
+// Every column matching a field's names, in priority order (the first is the one used).
+export function allMatches(header, field) {
+  const norm = header.map(normalizeHeader);
+  const seen = [];
+  for (const name of ACCEPTED[field]) {
+    norm.forEach((n, j) => { if (n === normalizeHeader(name) && !seen.includes(j)) seen.push(j); });
+  }
+  return seen;
+}
+
+// Other columns that hold addresses: any column whose header contains "email" (Contact Email,
+// Personal Email) with at least one cell holding an @, besides the mapped one. A column such as
+// Email Opt Out holds no @ and is not counted.
+export function extraEmailColumns(header, records, used) {
+  return header.map((h, j) => j).filter((j) => j !== used && /(^|_)e_?mail(_|$)/.test(normalizeHeader(header[j]))
+    && records.some((r) => String(r[j] ?? '').includes('@')));
+}
+
 export function missingColumnsMessage(csvLabel, header, absent) {
   const lines = [`${csvLabel} is missing column(s): ${absent.join(', ')}`];
   lines.push(`  columns found: ${header.length ? header.join(', ') : '(none)'}`);

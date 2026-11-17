@@ -36,6 +36,17 @@ issue-comments APIs, the branch log). Not invented; listed as open questions in 
   - `domain`: domain, company_domain, website, company_website, company_url, website_url
   - `email`: email, email_address, work_email, business_email
   Earlier aliases win when two columns match. `Email Opt Out` and similar do not match.
+- More than one email column. An address in any column that holds addresses (the mapped one, or
+  any other whose header contains `email` and has at least one cell with `@`, such as
+  `Work Email` or `Contact Email`) counts as the person's existing address. The argument: the cost
+  of the other choice is paying for a person the user already has an address for, silently, and
+  that is the exact failure this tool exists to prevent; the cost of this choice is a skipped row
+  the user can re-open with `--refind`, after a warning that names both columns. The summary and the
+  dry run name the column read as email (`email column`), the found address is written into the
+  mapped column, and a warning names every other column holding addresses. Two columns matching
+  one input (`First Name` and `first_name`) produce a warning naming the one used (earlier alias,
+  then leftmost) and the ones ignored. Over MCP these are `warnings` (so `complete` is false) and
+  `columns: { email, alsoHoldingEmail }`.
 - `finders-unavailable` is decided per row: no finder produced an answer (hit, miss, mismatch or
   malformed, live or cached). A verifier outage is out of scope here and still reads
   `no-verified-address`.

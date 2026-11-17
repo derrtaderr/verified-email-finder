@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
-import { mapColumns, missingColumnsMessage, REQUIRED } from './columns.js';
+import { mapColumns, missingColumnsMessage, REQUIRED, allMatches, extraEmailColumns } from './columns.js';
 import { openCache } from './cache.js';
 import { acquireLock, LockBusy } from './lock.js';
 import { runWaterfall } from './engine.js';
@@ -105,16 +105,31 @@ export function prepare(opts, env = process.env) {
   const table = parseCsvTable(readFileSync(csvPath, 'utf8'));
   const header = table.header;
   const at = mapColumns(header);
+  // An address in any column that holds addresses counts as the person's existing email, so a
+  // filled Work Email beside a blank Email is never bought again (--refind overrides).
+  const extra = extraEmailColumns(header, table.records, at.email);
   const rows = table.records.map((rec, i) => {
     const r = { __i: i };
     for (const [k, j] of Object.entries(at)) if (j >= 0) r[k] = rec[j] ?? '';
+    if (!String(r.email ?? '').includes('@')) {
+      const found = extra.map((j) => rec[j] ?? '').find((c) => String(c).includes('@'));
+      if (found !== undefined) r.email = found;
+    }
     return r;
   });
+  const emailInfo = { used: at.email >= 0 ? header[at.email] : null, also: extra.map((j) => header[j]) };
+  const notices = [];
+  for (const f of Object.keys(at)) {
+    const m = allMatches(header, f);
+    if (m.length > 1) notices.push(`${f} matches more than one column: using "${header[m[0]]}" (column ${m[0] + 1}); ignoring ${m.slice(1).map((j) => `"${header[j]}" (column ${j + 1})`).join(', ')}`);
+  }
+  if (emailInfo.also.length) notices.push(`more than one column holds email addresses: using ${emailInfo.used ?? 'none'}, also reading ${emailInfo.also.join(', ')}; an address in any of them counts as existing (pass --refind to look again)`);
   const absent = REQUIRED.filter((c) => at[c] < 0);
   if (absent.length) problems.push(missingColumnsMessage(opts.csv, header, absent));
   else if (!rows.length) problems.push(`${opts.csv} has no data rows`);
 
   if (problems.length) throw new Refusal(problems.join('\n'));
+  for (const n of notices) opts.warn?.(n);
 
   const cachePath = resolve(opts.cache ?? '.waterfall/cache.json');
   const outDir = resolve(opts.out ?? '.');
@@ -139,7 +154,7 @@ export function prepare(opts, env = process.env) {
     const transport = replay ? replayTransport(replay) : liveTransport();
     const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
     return {
-      rows, header, records: table.records, emailColumn: at.email, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
+      rows, header, records: table.records, emailColumn: at.email, emailInfo, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
       finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
       outDir,
       cachePath, cache, release,
@@ -158,6 +173,10 @@ export function summarize(p, result, paths) {
   const ceiling = p.maxCost == null ? 'no ceiling' : `ceiling ${money(p.maxCost)} per run`;
   lines.push(`waterfall ${p.mode}${p.dryRun ? ' (dry run, nothing bought)' : ''}: ${t.rows} rows, ${ceiling}`);
   lines.push(`  ladder          ${result.ledger.run.finders.join(' > ')}, verified by ${result.ledger.run.verifier}`);
+  const ei = p.emailInfo;
+  if (ei && (ei.used || ei.also.length)) {
+    lines.push(`  email column    ${ei.used ?? 'none'}${ei.also.length ? `; also holding addresses: ${ei.also.join(', ')} (an address in any of them counts as existing)` : ''}`);
+  }
   lines.push(`  enriched        ${t.enriched}${paths.enriched ? `  -> ${paths.enriched}` : ''}`);
   lines.push(`  skipped in CRM  ${t.suppressed}${paths.skipped ? `  -> ${paths.skipped}` : ''}${result.ledger.run.crm ? '' : '  (suppression off)'}`);
   if (p.dryRun) {
