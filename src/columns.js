@@ -38,10 +38,16 @@ export function allMatches(header, field) {
 // Other columns that hold addresses: any column whose header contains "email" (Contact Email,
 // Personal Email) with at least one cell holding an @, besides the mapped one. A column such as
 // Email Opt Out holds no @ and is not counted.
-export function extraEmailColumns(header, records, used) {
+// A header naming somebody else (Owner Email, Manager Email, SDR Email) is that person's address,
+// never the lead's, so it is reported apart and never read as the lead's email.
+const OTHER_PERSON = /(^|_)(owner|manager|rep|sender|assignee|assigned|creator|created|modified|referrer|referred|ae|sdr|bdr|csm|executive)(_|$)/;
+function emailColumns(header, records, used) {
   return header.map((h, j) => j).filter((j) => j !== used && /(^|_)e_?mail(_|$)/.test(normalizeHeader(header[j]))
     && records.some((r) => String(r[j] ?? '').includes('@')));
 }
+const isOtherPerson = (h) => OTHER_PERSON.test(normalizeHeader(h));
+export const extraEmailColumns = (header, records, used) => emailColumns(header, records, used).filter((j) => !isOtherPerson(header[j]));
+export const otherPeopleEmailColumns = (header, records, used) => emailColumns(header, records, used).filter((j) => isOtherPerson(header[j]));
 
 export function missingColumnsMessage(csvLabel, header, absent) {
   const lines = [`${csvLabel} is missing column(s): ${absent.join(', ')}`];

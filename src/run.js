@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
-import { mapColumns, missingColumnsMessage, REQUIRED, allMatches, extraEmailColumns } from './columns.js';
+import { mapColumns, missingColumnsMessage, REQUIRED, allMatches, extraEmailColumns, otherPeopleEmailColumns } from './columns.js';
 import { openCache } from './cache.js';
 import { acquireLock, LockBusy } from './lock.js';
 import { runWaterfall } from './engine.js';
@@ -127,6 +127,8 @@ export function prepare(opts, env = process.env) {
     if (m.length > 1) notices.push(`${f} matches more than one column: using "${header[m[0]]}" (column ${m[0] + 1}); ignoring ${m.slice(1).map((j) => `"${header[j]}" (column ${j + 1})`).join(', ')}`);
   }
   if (emailInfo.also.length) notices.push(`more than one column holds email addresses: using ${emailInfo.used ?? 'none'}, also reading ${emailInfo.also.join(', ')}; an address in any of them counts as existing (pass --refind to look again)`);
+  const others = otherPeopleEmailColumns(header, table.records, at.email).map((j) => header[j]);
+  if (others.length) notices.push(`not reading ${others.join(', ')} as the lead's email: the name says it is somebody else's address`);
   const absent = REQUIRED.filter((c) => at[c] < 0);
   if (absent.length) problems.push(missingColumnsMessage(opts.csv, header, absent));
   else if (!rows.length) problems.push(`${opts.csv} has no data rows`);
