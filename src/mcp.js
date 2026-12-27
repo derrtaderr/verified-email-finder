@@ -74,19 +74,20 @@ export function createServer({ env = process.env, root } = {}) {
   async function call(name, a = {}) {
     let p;
     const warnings = [];
+    const waits = [];
     try {
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
       const cache = confine(rootReal, a.cache ?? '.verified-email-finder/cache.json', 'cache');
       p = prepare({
         surface: 'mcp', csv: a.path && resolve(rootReal, a.path), providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
-        out: outDir, cache, warn: (m) => warnings.push(m), replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
+        out: outDir, cache, warn: (m) => warnings.push(m), notify: (m) => waits.push(m), replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
       }, env);
       if (p.noCeiling && !p.dryRun) warnings.push('noCeiling: nothing caps spend on this run');
       const { result, paths } = await execute(p);
       const r = result.ledger.run;
       const degraded = degradedStates(result, warnings);
       const body = {
-        complete: degraded.length === 0, degraded, warnings,
+        complete: degraded.length === 0, degraded, warnings, waits,
         run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted },
         columns: { email: p.emailInfo?.used ?? null, alsoHoldingEmail: p.emailInfo?.also ?? [] },
         totals: result.ledger.totals, capped: r.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths,
