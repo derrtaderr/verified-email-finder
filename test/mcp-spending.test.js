@@ -82,7 +82,7 @@ test('the server command takes the three options and refuses bad ones', () => {
   const ask = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'enrich_csv', arguments: { path: 'x.csv', providers: ['leadmagic'], verify: 'millionverifier', maxCost: 5 } } }) + '\n';
   const run = (...a) => spawnSync(process.execPath, [bin, '--root', root, ...a], { input: ask, encoding: 'utf8', env: { PATH: process.env.PATH, ...env } });
   assert.match(run('--max-cost', '2', '--prices', join(root, 'p.json'), '--allow-no-ceiling').stdout, /over the \$2\.0000 left/);
-  for (const a of [['--max-cost', 'lots'], ['--max-cost'], ['--max-cost', ''], ['--prices', join(root, 'none.json')], ['--maxcost', '2']]) {
+  for (const a of [['--max-cost', 'lots'], ['--max-cost'], ['--max-cost', ''], ['--prices', join(root, 'none.json')], ['--maxcost', '2'], ['--cache', ''], ['--root', '']]) {
     const r = run(...a);
     assert.equal(r.status, 2, a.join(' '));
     assert.match(r.stderr, /^refused: /);

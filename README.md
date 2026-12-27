@@ -229,7 +229,7 @@ You set what the agent may spend when you start the server. `--max-cost 5` is th
 across all its calls until the server restarts. Without it, the agent picks the ceiling of each run.
 `--prices prices.json` sets your own prices, and the agent can raise a price but never lower one.
 `noCeiling: true` is refused unless you start the server with `--allow-no-ceiling`.
-`--cache file` moves the saved answers. The agent cannot, because a saved answer counts as verified.
+`--cache /absolute/path/answers.json` moves the saved answers. The agent cannot, because a saved answer counts as verified.
 For the same reason, do not use a folder somebody sent you as the root until you have deleted any
 `.verified-email-finder` folder in it.
 
