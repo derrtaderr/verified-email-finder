@@ -279,6 +279,12 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
   `complete` is false.
 - `plan_enrichment { ...same }` -> dry-run projection
 
+The person who starts the server sets the spending limits, because an agent can be steered by text in
+the files it reads. `--max-cost` is a budget over every live call until restart (each run's ceiling is
+held up front and the unspent part returned, so a crash counts in full). `--prices` sets the prices;
+an agent's `prices` may raise one, never lower it. `noCeiling` needs `--allow-no-ceiling` and is
+refused whenever `--max-cost` is set.
+
 The same start refusals apply and return `isError: true` with the reason. Reads and writes are confined to a
 root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `path`, `replay`, `outDir` and `cache` resolve inside
 it, and anything outside (via `..`, an absolute path, or a symlink, resolved through the deepest

@@ -210,7 +210,7 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
   "mcpServers": {
     "verified-email-finder": {
       "command": "node",
-      "args": ["/absolute/path/to/verified-email-finder/bin/verified-email-finder-mcp.js", "--root", "/absolute/path/to/your/lists"],
+      "args": ["/absolute/path/to/verified-email-finder/bin/verified-email-finder-mcp.js", "--root", "/absolute/path/to/your/lists", "--max-cost", "5"],
       "env": {
         "LEADMAGIC_API_KEY": "...", "HUNTER_API_KEY": "...", "APOLLO_API_KEY": "...",
         "MILLIONVERIFIER_API_KEY": "...", "HUBSPOT_ACCESS_TOKEN": "..."
@@ -223,7 +223,12 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
 Two tools. `enrich_csv` runs the verified-email-finder, and `plan_enrichment` is the dry run. Both take
 `path`, `providers`, `verify`, and optionally `crm`, `maxCost`, `noCeiling`, `prices` (an object
 such as `{"hunter": 0.024}`), `fresh`, `refind`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
-and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
+and refusals apply: `enrich_csv` without `maxCost` refuses.
+
+You set what the agent may spend when you start the server. `--max-cost 5` is the most it can spend
+across all its calls until the server restarts. Without it, the agent picks the ceiling of each run.
+`--prices prices.json` sets your own prices, and the agent can raise a price but never lower one.
+`noCeiling: true` is refused unless you start the server with `--allow-no-ceiling`.
 
 The result carries everything the CLI would have printed as a warning or a degraded state, so an
 agent cannot report a partial run as done. `complete` is false whenever `degraded` is not empty.

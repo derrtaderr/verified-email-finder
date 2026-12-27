@@ -1,7 +1,8 @@
 // Minimal MCP server (stdio, newline-delimited JSON-RPC 2.0). Same engine, same refusals.
 import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute, sep } from 'node:path';
-import { prepare, execute, adviceFor, haltAdvice, Refusal } from './run.js';
+import { prepare, execute, adviceFor, haltAdvice, validPrices, Refusal } from './run.js';
+import { ADAPTERS } from './adapters/index.js';
 
 // Every state the CLI prints as a warning, DROPPED, HALTED, interrupted or (suppression off), as a
 // list an agent can read. Empty only when the run had none of them.
@@ -44,6 +45,44 @@ function confine(rootReal, p, label) {
   return real;
 }
 
+const dollars = (n) => `$${n.toFixed(4)}`;
+const cents = (n) => Math.round(n * 1e6) / 1e6;
+
+// What the agent may spend is set by the person who starts the server (--max-cost, --prices,
+// --allow-no-ceiling). The agent's own arguments can make a run stricter, never looser. A replay is
+// free, so only live runs are held to it.
+function spendingRules({ maxCost, prices = {}, allowNoCeiling = false }) {
+  const problems = [];
+  if (maxCost !== undefined && !(typeof maxCost === 'number' && Number.isFinite(maxCost) && maxCost >= 0)) problems.push('--max-cost must be a number of dollars >= 0');
+  validPrices(prices, problems);
+  if (problems.length) throw new Refusal(problems.join('\n'));
+  let left = maxCost;
+  const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  return {
+    prices: (asked) => (asked === undefined ? prices : isObject(asked) ? { ...prices, ...asked } : asked),
+    check(a, dryRun) {
+      if (a.replay) return;
+      if (isObject(a.prices)) {
+        for (const [name, v] of Object.entries(a.prices)) {
+          const floor = Object.hasOwn(ADAPTERS, name) ? prices[name] ?? ADAPTERS[name].price : undefined;
+          if (typeof v === 'number' && v < floor) throw new Refusal(`price for "${name}" is below the ${dollars(floor)} this server uses; the person who runs the server can lower it with --prices`);
+        }
+      }
+      if (dryRun) return;
+      if (a.noCeiling === true && left !== undefined) throw new Refusal('noCeiling is off on this server: it was started with --max-cost; pass maxCost');
+      if (a.noCeiling === true && !allowNoCeiling) throw new Refusal('noCeiling is off on this server; the person who runs it can allow it with --allow-no-ceiling. Pass maxCost');
+      if (left !== undefined && Number(a.maxCost) > left) throw new Refusal(`maxCost ${a.maxCost} is over the ${dollars(left)} left on this server (its --max-cost covers every call until it restarts)`);
+    },
+    // The whole ceiling is held before the run and the unspent part given back after, so a run that
+    // crashes counts in full.
+    hold(p) {
+      if (left === undefined || p.dryRun || p.mode !== 'live') return () => {};
+      left = cents(left - p.maxCost);
+      return (spent) => { left = Math.max(0, cents(left + p.maxCost - spent)); };
+    },
+  };
+}
+
 const schema = {
   type: 'object',
   properties: {
@@ -51,12 +90,12 @@ const schema = {
     providers: { type: 'array', items: { type: 'string' }, description: 'finder adapters; run cheapest first' },
     verify: { type: 'string', description: 'verifier adapter; only its "valid" writes a row' },
     crm: { type: 'string', description: 'CRM adapter for suppression before spend' },
-    maxCost: { type: 'number', description: 'hard ceiling in dollars' },
+    maxCost: { type: 'number', description: 'hard ceiling in dollars; cannot be over what is left of the server\'s own --max-cost' },
     outDir: { type: 'string', description: 'output directory inside the server root (default: the root)' },
     cache: { type: 'string', description: 'cache file inside the server root (default: .verified-email-finder/cache.json)' },
     replay: { type: 'string', description: 'directory of recorded responses inside the server root (keyless)' },
-    noCeiling: { type: 'boolean', description: 'run without maxCost; required to be explicit for a real run' },
-    prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name' },
+    noCeiling: { type: 'boolean', description: 'run without maxCost; refused unless the server was started with --allow-no-ceiling' },
+    prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name; can raise a price, never lower it' },
     fresh: { type: 'boolean', description: 'ignore cached answers (re-buys them)' },
     refind: { type: 'boolean', description: 'also enrich rows whose email cell already holds an address (skipped by default; a cell without @ such as N/A is blank)' },
     overwrite: { type: 'boolean', description: 'replace output files in outDir that verified-email-finder did not write' },
@@ -70,7 +109,8 @@ const TOOLS = [
   { name: 'plan_enrichment', description: `Dry run: no paid calls. CRM suppression and cache only; projects best and worst spend against the ceiling.${RESULT}`, inputSchema: schema },
 ];
 
-export function createServer({ env = process.env, root } = {}) {
+export function createServer({ env = process.env, root, ...limits } = {}) {
+  const rules = spendingRules(limits);
   let queue = Promise.resolve();
   const rootReal = realpathSync(resolve(root ?? env.VERIFIED_EMAIL_FINDER_ROOT ?? process.cwd()));
   async function call(name, a = {}) {
@@ -78,16 +118,19 @@ export function createServer({ env = process.env, root } = {}) {
     const warnings = [];
     const waits = [];
     try {
+      rules.check(a, name === 'plan_enrichment');
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
       const cache = confine(rootReal, a.cache ?? '.verified-email-finder/cache.json', 'cache');
       const csv = a.path && confine(rootReal, a.path, 'path');
       const replay = a.replay && confine(rootReal, a.replay, 'replay');
       p = prepare({
         surface: 'mcp', csv, providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
-        out: outDir, cache, warn: (m) => warnings.push(m), notify: (m) => waits.push(m), replay, fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
+        out: outDir, cache, warn: (m) => warnings.push(m), notify: (m) => waits.push(m), replay, fresh: a.fresh === true, pricesObject: rules.prices(a.prices), overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
       }, env);
       if (p.noCeiling && !p.dryRun) warnings.push('noCeiling: nothing caps spend on this run');
+      const settle = rules.hold(p);
       const { result, paths } = await execute(p);
+      settle(result.ledger.totals.spent);
       const r = result.ledger.run;
       const degraded = degradedStates(result, warnings);
       const body = {

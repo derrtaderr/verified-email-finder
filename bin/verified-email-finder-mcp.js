@@ -1,9 +1,25 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { parseArgs } from 'node:util';
 import { createServer } from '../src/mcp.js';
 
-const i = process.argv.indexOf('--root');
-const server = createServer({ root: i > 0 ? process.argv[i + 1] : undefined });
+// The limits an agent works under are set here, by the person who starts the server.
+function start() {
+  const { values } = parseArgs({ options: { root: { type: 'string' }, 'max-cost': { type: 'string' }, prices: { type: 'string' }, 'allow-no-ceiling': { type: 'boolean' } } });
+  const limits = { root: values.root, allowNoCeiling: values['allow-no-ceiling'] };
+  if (values['max-cost'] !== undefined) limits.maxCost = values['max-cost'].trim() ? Number(values['max-cost']) : NaN;
+  if (values.prices !== undefined) {
+    try { limits.prices = JSON.parse(readFileSync(values.prices, 'utf8')); } catch { throw new Error(`--prices ${values.prices} is not a readable JSON file`); }
+  }
+  return createServer(limits);
+}
+
+let server;
+try { server = start(); } catch (e) {
+  process.stderr.write(`refused: ${e.message}\n`);
+  process.exit(2);
+}
 const rl = createInterface({ input: process.stdin });
 rl.on('line', async (line) => {
   if (!line.trim()) return;

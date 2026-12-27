@@ -23,13 +23,13 @@ function pick(name, kind, problems) {
 export const isPrice = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
 // A price is a finite number of dollars >= 0. Strings, NaN, negatives and unknown names refuse.
-function validPrices(raw, problems) {
+export function validPrices(raw, problems) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     problems.push('--prices must be a JSON object of adapter name to dollars, e.g. {"hunter": 0.024}');
     return {};
   }
   for (const [name, v] of Object.entries(raw)) {
-    if (!ADAPTERS[name]) problems.push(`--prices names unknown adapter "${name}" (known: ${Object.keys(ADAPTERS).join(', ')})`);
+    if (!Object.hasOwn(ADAPTERS, name)) problems.push(`--prices names unknown adapter "${name}" (known: ${Object.keys(ADAPTERS).join(', ')})`);
     else if (!isPrice(v)) problems.push(`price for "${name}" must be a finite number >= 0 (got ${JSON.stringify(v)})`);
   }
   return raw;
