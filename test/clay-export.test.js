@@ -28,9 +28,9 @@ test('a Clay export runs end to end on replay and every row lands in the right s
   assert.deepEqual(unresolved.records.map((r) => [r[0], r[7], r.at(-1)]), [
     ['Bo', 'N/A', 'no-verified-address'],
     ['Cy', '-', 'finders-unavailable'],
-    ['Dee', 'dee.moss@acme.example', 'already-has-email'],
     ['Eve', '', 'missing-input'],
   ]);
+  assert.deepEqual(read('already-had-email.csv').records.map((r) => [r[0], r[7]]), [['Dee', 'dee.moss@acme.example']]);
   const ledger = JSON.parse(readFileSync(join(d, 'ledger.json'), 'utf8'));
   assert.equal(ledger.totals.rows, 6);
   assert.equal(ledger.totals.cacheHits >= 2, true, 'the duplicate Ada is served from the cache');

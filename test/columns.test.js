@@ -51,7 +51,7 @@ test('a row that already has an email is skipped by default: no CRM call, no spe
   const r = await enrich('first_name,last_name,domain,Email\nAda,Quill,acme.example,ada.old@acme.example\nBo,Reed,acme.example,\n');
   assert.equal(r.code, 0, r.err);
   assert.equal(r.read('enriched.csv').split('\n').length, 2, 'header only: Ada was not re-bought');
-  assert.match(r.read('unresolved.csv'), /Ada,Quill,acme.example,ada.old@acme.example,already-has-email/);
+  assert.match(r.read('already-had-email.csv'), /^Ada,Quill,acme.example,ada.old@acme.example$/m);
   const ledger = JSON.parse(r.read('ledger.json'));
   const ada = ledger.attempts.filter((a) => a.row === 1);
   assert.deepEqual(ada.map((a) => [a.kind, a.outcome, a.reason]), [['row', 'skipped', 'already-has-email']]);

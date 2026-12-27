@@ -61,6 +61,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
   const enriched = [];
   const skipped = [];
   const unresolved = [];
+  const existing = []; // rows that came in with an email
   onStart?.(ledger);
 
   const stat = (name) => (ledger.byAdapter[name] ??= { calls: 0, spent: 0, hits: 0, wasted: 0, errors: 0 });
@@ -131,6 +132,14 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     const row = rows[i];
     const n = i + 1;
     ledger.totals.rows++;
+    // A row that already has an email is not re-bought unless asked (--refind). Checked first: a stopped
+    // run does not turn a person with an address into a failure.
+    if (!refind && hasEmail(row.email)) {
+      record({ row: n, adapter: '-', kind: 'row', outcome: 'skipped', reason: 'already-has-email' });
+      ledger.totals.alreadyHadEmail++;
+      existing.push(row);
+      continue;
+    }
     if (!hasInputs(row)) { unresolved.push({ ...row, reason: 'missing-input' }); continue; }
     if (!ledger.run.interrupted && shouldStop()) ledger.run.interrupted = true;
     if (ledger.run.interrupted) {
@@ -141,13 +150,6 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     if (ledger.run.halted) {
       record({ row: n, adapter: '-', kind: 'row', outcome: 'not-attempted', reason: 'halted' });
       unresolved.push({ ...row, reason: 'halted' });
-      continue;
-    }
-    // A row that already has an email is not re-bought unless asked (--refind).
-    if (!refind && hasEmail(row.email)) {
-      record({ row: n, adapter: '-', kind: 'row', outcome: 'skipped', reason: 'already-has-email' });
-      ledger.totals.alreadyHadEmail++;
-      unresolved.push({ ...row, reason: 'already-has-email' });
       continue;
     }
     // Adapters, the CRM and the cache key see trimmed names and the normalized domain, so a padded
@@ -292,5 +294,5 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
   ledger.totals.enriched = enriched.length;
   ledger.totals.suppressed = skipped.length;
   ledger.totals.unresolved = unresolved.length;
-  return { enriched, skipped, unresolved, ledger };
+  return { enriched, skipped, existing, unresolved, ledger };
 }

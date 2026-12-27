@@ -1,5 +1,5 @@
 // Shared by the CLI and the MCP server: validate everything at start, then run and write files.
-import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
 import { mapColumns, missingColumnsMessage, REQUIRED, allMatches, extraEmailColumns, otherPeopleEmailColumns } from './columns.js';
@@ -36,7 +36,7 @@ function validPrices(raw, problems) {
 }
 
 export const OUT_LOCK = '.verified-email-finder-out.lock';
-export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
+export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'already-had-email.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
 
 function probe(dir) {
   const f = join(dir, `.verified-email-finder-probe-${process.pid}`);
@@ -205,7 +205,7 @@ export function summarize(p, result, paths) {
   if (down) lines.push(`  finders unavailable ${down} (every finder errored; nothing was bought for these rows; re-run later to retry them)`);
   const unjudged = result.unresolved.filter((r) => r.reason === 'verifier-unavailable').length;
   if (unjudged) lines.push(`  verifier unavailable ${unjudged} (the verifier errored, so these addresses were never judged; re-run later to verify them from the cache)`);
-  if (t.alreadyHadEmail) lines.push(`  already had an email ${t.alreadyHadEmail} (kept, not re-bought; pass --refind to look again)`);
+  if (t.alreadyHadEmail) lines.push(`  already had an email ${t.alreadyHadEmail} (kept, not re-bought; pass --refind to look again)${paths.existing ? `  -> ${paths.existing}` : ''}`);
   lines.push(`  spent ${money(t.spent)}, wasted ${money(t.wasted)} on answers the verifier rejected`);
   if ((t.runsInOutDir ?? 0) > 1) lines.push(`  spent across ${t.runsInOutDir} runs in this out dir ${money(t.spentAllRuns)}; the ceiling is per run`);
   lines.push(`  cache hits ${t.cacheHits}, outages ${t.errors}, capped ${result.ledger.run.capped ? 'yes' : 'no'}`);
@@ -297,9 +297,12 @@ async function executeHeld(p, { display = (x) => x, shouldStop } = {}) {
   if (!p.dryRun) {
     paths.enriched = join(p.outDir, 'enriched.csv');
     paths.skipped = join(p.outDir, 'skipped-in-crm.csv');
+    if (result.existing.length) paths.existing = join(p.outDir, 'already-had-email.csv');
     paths.unresolved = join(p.outDir, 'unresolved.csv');
     atomic(paths.enriched, table(p, result.enriched, ['email', 'email_source', 'email_verifier', 'email_status']));
     atomic(paths.skipped, table(p, result.skipped, ['crm_id']));
+    if (paths.existing) atomic(paths.existing, table(p, result.existing, []));
+    else rmSync(join(p.outDir, 'already-had-email.csv'), { force: true }); // never leave a previous run's
     atomic(paths.unresolved, table(p, result.unresolved, ['reason']));
   }
   const all = spendAcrossRuns(p.outDir);
