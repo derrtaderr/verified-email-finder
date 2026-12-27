@@ -129,6 +129,10 @@ export function prepare(opts, env = process.env) {
   if (emailInfo.also.length) notices.push(`more than one column holds email addresses: using ${emailInfo.used ?? 'none'}, also reading ${emailInfo.also.join(', ')}; an address in any of them counts as existing (pass --refind to look again)`);
   const others = otherPeopleEmailColumns(header, table.records, at.email).map((j) => header[j]);
   if (others.length) notices.push(`not reading ${others.join(', ')} as the lead's email: the name says it is somebody else's address`);
+  for (const c of OURS) {
+    const as = writtenAs(header, table.records, c);
+    if (as !== c) notices.push(`your ${header[ownColumn(header, c)]} column is kept; ours is written as ${as}`);
+  }
   const absent = REQUIRED.filter((c) => at[c] < 0);
   if (absent.length) problems.push(missingColumnsMessage(opts.csv, header, absent));
   else if (!rows.length) problems.push(`${opts.csv} has no data rows`);
@@ -222,13 +226,23 @@ export function summarize(p, result, paths) {
   return lines.join('\n') + '\n';
 }
 
-// Only the columns the tool writes are replaced (matched case-insensitively); the rest pass through.
+// A column of the user's that shares a name with ours and holds anything is kept; ours goes beside it.
+const OURS = ['email_source', 'email_verifier', 'email_status', 'crm_id', 'reason'];
+const ownColumn = (header, name) => header.findIndex((h) => h.toLowerCase() === name);
+function writtenAs(header, records, name) {
+  let as = name;
+  for (let j = ownColumn(header, as); j >= 0 && records.some((r) => String(r[j] ?? '').trim()); j = ownColumn(header, as)) as = `new_${as}`;
+  return as;
+}
+
+// The mapped email column is filled in place, an empty column of ours is reused, and the rest pass through.
 function table(p, results, added) {
   const header = [...p.header];
   const slot = {};
   for (const c of added) {
-    const j = c === 'email' && p.emailColumn >= 0 ? p.emailColumn : header.findIndex((h) => h.toLowerCase() === c);
-    slot[c] = j >= 0 ? j : header.push(c) - 1;
+    const as = c === 'email' ? c : writtenAs(p.header, p.records, c);
+    const j = c === 'email' && p.emailColumn >= 0 ? p.emailColumn : ownColumn(header, as);
+    slot[c] = j >= 0 ? j : header.push(as) - 1;
   }
   const out = results.map((r) => {
     const cells = header.map((_, j) => p.records[r.__i]?.[j] ?? '');
