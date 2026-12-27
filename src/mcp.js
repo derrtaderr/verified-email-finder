@@ -31,7 +31,7 @@ export function degradedStates(result, warnings) {
   return out;
 }
 
-// Writes are confined to one root: the server's cwd, WATERFALL_ROOT, or --root at start.
+// Writes are confined to one root: the server's cwd, VERIFIED_EMAIL_FINDER_ROOT, or --root at start.
 // Symlinks are resolved through the deepest existing ancestor, so a link cannot escape.
 function confine(rootReal, p, label) {
   const abs = resolve(rootReal, p);
@@ -53,13 +53,13 @@ const schema = {
     crm: { type: 'string', description: 'CRM adapter for suppression before spend' },
     maxCost: { type: 'number', description: 'hard ceiling in dollars' },
     outDir: { type: 'string', description: 'output directory inside the server root (default: the root)' },
-    cache: { type: 'string', description: 'cache file inside the server root (default: .waterfall/cache.json)' },
+    cache: { type: 'string', description: 'cache file inside the server root (default: .verified-email-finder/cache.json)' },
     replay: { type: 'string', description: 'directory of recorded responses (keyless)' },
     noCeiling: { type: 'boolean', description: 'run without maxCost; required to be explicit for a real run' },
     prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name' },
     fresh: { type: 'boolean', description: 'ignore cached answers (re-buys them)' },
     refind: { type: 'boolean', description: 'also enrich rows whose email cell already holds an address (skipped by default; a cell without @ such as N/A is blank)' },
-    overwrite: { type: 'boolean', description: 'replace output files in outDir that waterfall did not write' },
+    overwrite: { type: 'boolean', description: 'replace output files in outDir that verified-email-finder did not write' },
   },
   required: ['path', 'providers', 'verify'],
 };
@@ -72,13 +72,13 @@ const TOOLS = [
 
 export function createServer({ env = process.env, root } = {}) {
   let queue = Promise.resolve();
-  const rootReal = realpathSync(resolve(root ?? env.WATERFALL_ROOT ?? process.cwd()));
+  const rootReal = realpathSync(resolve(root ?? env.VERIFIED_EMAIL_FINDER_ROOT ?? process.cwd()));
   async function call(name, a = {}) {
     let p;
     const warnings = [];
     try {
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
-      const cache = confine(rootReal, a.cache ?? '.waterfall/cache.json', 'cache');
+      const cache = confine(rootReal, a.cache ?? '.verified-email-finder/cache.json', 'cache');
       p = prepare({
         surface: 'mcp', csv: a.path && resolve(rootReal, a.path), providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
         out: outDir, cache, warn: (m) => warnings.push(m), replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
@@ -108,7 +108,7 @@ export function createServer({ env = process.env, root } = {}) {
     if (msg.id === undefined || msg.id === null) return null; // notification
     switch (msg.method) {
       case 'initialize':
-        return reply({ protocolVersion: msg.params?.protocolVersion ?? '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'waterfall', version: '0.1.0' } });
+        return reply({ protocolVersion: msg.params?.protocolVersion ?? '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'verified-email-finder', version: '0.1.0' } });
       case 'ping':
         return reply({});
       case 'tools/list':

@@ -53,5 +53,5 @@ test('a break file left by a crash mid-break refuses with its path instead of gu
   const stale = JSON.stringify({ pid: deadPid(), startedAt: '2026-01-01T00:00:00.000Z', host: hostname() }) + '\n';
   writeFileSync(`${cache}.lock`, stale);
   writeFileSync(`${cache}.lock.break`, stale);
-  assert.throws(() => acquireLock(cache), /cache\.json\.lock\.break was left by a crashed run \(pid \d+\); if no waterfall run is active, delete it/);
+  assert.throws(() => acquireLock(cache), /cache\.json\.lock\.break was left by a crashed run \(pid \d+\); if no verified-email-finder run is active, delete it/);
 });

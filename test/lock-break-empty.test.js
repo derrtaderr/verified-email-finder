@@ -25,5 +25,5 @@ test('an empty break file refuses with its path and the delete advice', () => {
   const dead = spawnSync(process.execPath, ['-e', '']).pid;
   writeFileSync(`${cache}.lock`, JSON.stringify({ pid: dead, startedAt: '2026-01-01T00:00:00.000Z', host: hostname() }) + '\n');
   writeFileSync(`${cache}.lock.break`, '');
-  assert.throws(() => acquireLock(cache), /cache\.json\.lock\.break .*; if no waterfall run is active, delete it/);
+  assert.throws(() => acquireLock(cache), /cache\.json\.lock\.break .*; if no verified-email-finder run is active, delete it/);
 });

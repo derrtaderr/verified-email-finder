@@ -7,7 +7,7 @@ const round = (n) => Math.round(n * 1e6) / 1e6;
 
 function newLedger({ finders, verifier, crm, maxCost, dryRun, mode }) {
   return {
-    waterfall: 'ledger',
+    'verified-email-finder': 'ledger',
     version: 1,
     run: {
       mode, dryRun: !!dryRun, maxCost: maxCost ?? null,

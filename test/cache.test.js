@@ -68,7 +68,7 @@ test('a missing cache file opens empty; a corrupt one is a loud error', async ()
   assert.equal(openCache(path).size(), 0);
   const { writeFileSync } = await import('node:fs');
   writeFileSync(path, '{not json');
-  assert.throws(() => openCache(path), /cache file .* is not a waterfall cache/);
+  assert.throws(() => openCache(path), /cache file .* is not a verified-email-finder cache/);
 });
 
 test('each paid answer is on disk the moment it is bought, before save()', () => {
@@ -80,11 +80,11 @@ test('each paid answer is on disk the moment it is bought, before save()', () =>
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8').split('\n')[0]), CACHE_MARKER);
 });
 
-test('a file that is not a waterfall cache refuses: unrelated JSON, null, [], empty', () => {
+test('a file that is not a verified-email-finder cache refuses: unrelated JSON, null, [], empty', () => {
   for (const body of ['{"name":"my-app","version":"1.0.0"}\n', 'null', '[]', '']) {
     const path = tmp();
     writeFileSync(path, body);
-    assert.throws(() => openCache(path), /is not a waterfall cache/, JSON.stringify(body));
+    assert.throws(() => openCache(path), /is not a verified-email-finder cache/, JSON.stringify(body));
     assert.equal(readFileSync(path, 'utf8'), body, 'and it is left untouched');
   }
 });

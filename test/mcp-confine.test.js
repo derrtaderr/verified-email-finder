@@ -53,7 +53,7 @@ test('relative paths resolve inside the root, and defaults land in the root', as
   const r = await call(server, { outDir: 'runs/one' });
   assert.equal(r.isError, false, r.text);
   assert.ok(existsSync(join(root, 'runs/one/ledger.json')));
-  assert.ok(existsSync(join(root, '.waterfall/cache.json')));
+  assert.ok(existsSync(join(root, '.verified-email-finder/cache.json')));
 });
 
 test('an unrelated existing JSON file as the cache is refused and left untouched', async () => {
@@ -61,7 +61,7 @@ test('an unrelated existing JSON file as the cache is refused and left untouched
   writeFileSync(join(root, 'package.json'), '{"name":"not-a-cache"}\n');
   const r = await call(server, { cache: 'package.json' });
   assert.equal(r.isError, true);
-  assert.match(r.text, /is not a waterfall cache/);
+  assert.match(r.text, /is not a verified-email-finder cache/);
   assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), '{"name":"not-a-cache"}\n');
 });
 
@@ -71,13 +71,13 @@ test('an unrelated ledger.json in outDir is refused unless overwrite: true', asy
   writeFileSync(join(root, 'out', 'ledger.json'), '{"theirs": 1}\n');
   const r = await call(server, { outDir: 'out' });
   assert.equal(r.isError, true);
-  assert.match(r.text, /holds ledger.json not written by waterfall; pass overwrite: true to replace/);
+  assert.match(r.text, /holds ledger.json not written by verified-email-finder; pass overwrite: true to replace/);
   assert.equal((await call(server, { outDir: 'out', overwrite: true })).isError, false);
 });
 
-test('the root can be declared with WATERFALL_ROOT', async () => {
+test('the root can be declared with VERIFIED_EMAIL_FINDER_ROOT', async () => {
   const root = mkdtempSync(join(tmpdir(), 'wf-root-'));
-  const server = createServer({ env: { WATERFALL_ROOT: root } });
+  const server = createServer({ env: { VERIFIED_EMAIL_FINDER_ROOT: root } });
   assert.equal((await call(server, {})).isError, false);
   assert.ok(existsSync(join(root, 'ledger.json')));
 });

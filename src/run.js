@@ -35,17 +35,17 @@ function validPrices(raw, problems) {
   return raw;
 }
 
-export const OUT_LOCK = '.waterfall-out.lock';
+export const OUT_LOCK = '.verified-email-finder-out.lock';
 export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
 
 function probe(dir) {
-  const f = join(dir, `.waterfall-probe-${process.pid}`);
+  const f = join(dir, `.verified-email-finder-probe-${process.pid}`);
   try { mkdirSync(dir, { recursive: true }); writeFileSync(f, ''); unlinkSync(f); return true; } catch { return false; }
 }
-const isOurLedger = (path) => { try { return JSON.parse(readFileSync(path, 'utf8'))?.waterfall === 'ledger'; } catch { return false; } };
+const isOurLedger = (path) => { try { return JSON.parse(readFileSync(path, 'utf8'))?.['verified-email-finder'] === 'ledger'; } catch { return false; } };
 const journalHeader = (path) => { try { return JSON.parse(readFileSync(path, 'utf8').split('\n', 1)[0]); } catch { return null; } };
-const isOurJournal = (path) => journalHeader(path)?.waterfall === 'attempts';
-// A waterfall out dir is one holding our ledger, or our attempts journal (a killed run leaves only that).
+const isOurJournal = (path) => journalHeader(path)?.['verified-email-finder'] === 'attempts';
+// A verified-email-finder out dir is one holding our ledger, or our attempts journal (a killed run leaves only that).
 const isOurOutDir = (dir) => isOurLedger(join(dir, 'ledger.json')) || isOurJournal(join(dir, 'ledger.attempts.jsonl'));
 
 // Everything that will be written is checked before the first paid call.
@@ -56,7 +56,7 @@ function checkOutDir(outDir, flag) {
 function checkWritable({ outDir, cachePath, dryRun, overwrite, flag }) {
   if (!overwrite && !isOurOutDir(outDir)) {
     const foreign = OUTPUTS.filter((f) => existsSync(join(outDir, f)));
-    if (foreign.length) throw new Refusal(`${flag.out} ${outDir} holds ${foreign.join(', ')} not written by waterfall; pass ${flag.overwrite} to replace`);
+    if (foreign.length) throw new Refusal(`${flag.out} ${outDir} holds ${foreign.join(', ')} not written by verified-email-finder; pass ${flag.overwrite} to replace`);
   }
   if (!dryRun) {
     if (existsSync(cachePath) && statSync(cachePath).isDirectory()) throw new Refusal(`${flag.cache} ${cachePath} is a directory`);
@@ -134,7 +134,7 @@ export function prepare(opts, env = process.env) {
   if (problems.length) throw new Refusal(problems.join('\n'));
   for (const n of notices) opts.warn?.(n);
 
-  const cachePath = resolve(opts.cache ?? '.waterfall/cache.json');
+  const cachePath = resolve(opts.cache ?? '.verified-email-finder/cache.json');
   const outDir = resolve(opts.out ?? '.');
   const flag = mcp ? { out: 'outDir', cache: 'cache', overwrite: 'overwrite: true' } : { out: '--out', cache: '--cache', overwrite: '--overwrite' };
   // Every run (dry or real) takes the out-dir lock BEFORE reading what is in the out dir, so a run
@@ -181,7 +181,7 @@ export function summarize(p, result, paths) {
   const t = result.ledger.totals;
   const lines = [];
   const ceiling = p.maxCost == null ? 'no ceiling' : `ceiling ${money(p.maxCost)} per run`;
-  lines.push(`waterfall ${p.mode}${p.dryRun ? ' (dry run, nothing bought)' : ''}: ${t.rows} rows, ${ceiling}`);
+  lines.push(`verified-email-finder ${p.mode}${p.dryRun ? ' (dry run, nothing bought)' : ''}: ${t.rows} rows, ${ceiling}`);
   lines.push(`  ladder          ${result.ledger.run.finders.join(' > ')}, verified by ${result.ledger.run.verifier}`);
   const ei = p.emailInfo;
   if (ei && (ei.used || ei.also.length)) {
@@ -232,7 +232,7 @@ function table(p, results, added) {
 }
 
 const atomic = (path, text) => { const t = `${path}.${process.pid}.tmp`; writeFileSync(t, text); renameSync(t, path); };
-export const ATTEMPTS_MARKER = { waterfall: 'attempts', version: 1 };
+export const ATTEMPTS_MARKER = { 'verified-email-finder': 'attempts', version: 1 };
 
 // Spend recorded nowhere else: sum every kept attempts journal of ours in this out dir.
 function spendAcrossRuns(dir) {
@@ -251,7 +251,7 @@ function spendAcrossRuns(dir) {
 
 function rotatedName(dir, journalPath) {
   const h = journalHeader(journalPath);
-  const when = h?.waterfall === 'attempts' && h.startedAt ? h.startedAt : statSync(journalPath).mtime.toISOString();
+  const when = h?.['verified-email-finder'] === 'attempts' && h.startedAt ? h.startedAt : statSync(journalPath).mtime.toISOString();
   const stamp = when.replace(/[:.]/g, '-');
   let name = join(dir, `ledger.attempts.${stamp}.jsonl`);
   for (let i = 2; existsSync(name); i++) name = join(dir, `ledger.attempts.${stamp}-${i}.jsonl`);

@@ -33,7 +33,7 @@ test('a lock read between create and write is waited for, then reported in use',
     }, 80);`]);
   while (!existsSync(lock)) await sleep(2);
   try {
-    assert.throws(() => acquireLock(cache), /is in use by another waterfall run/);
+    assert.throws(() => acquireLock(cache), /is in use by another verified-email-finder run/);
   } finally { child.kill(); }
 });
 
@@ -41,10 +41,10 @@ test('a half-written journal in a live run\'s --out is reported as in use, never
   const d = mkdtempSync(join(tmpdir(), 'wf-rec-'));
   const out = join(d, 'out');
   mkdirSync(out);
-  writeFileSync(join(out, '.waterfall-out.lock'), live());
+  writeFileSync(join(out, '.verified-email-finder-out.lock'), live());
   writeFileSync(join(out, 'ledger.attempts.jsonl'), '');
   const r = await run(out, join(d, 'cache.json'), ['--dry-run']);
   assert.equal(r.code, 2);
-  assert.match(r.err, /in use by another waterfall run/);
-  assert.doesNotMatch(r.err, /not written by waterfall/);
+  assert.match(r.err, /in use by another verified-email-finder run/);
+  assert.doesNotMatch(r.err, /not written by verified-email-finder/);
 });

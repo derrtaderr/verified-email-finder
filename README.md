@@ -1,4 +1,4 @@
-# waterfall
+# verified-email-finder
 
 Enrich a list on your own provider keys. Cheapest provider first, only verified addresses written,
 nobody bought twice, nobody bought who is already in your CRM, and a hard cap on spend. Every
@@ -8,7 +8,7 @@ Zero dependencies. Node 20 or newer. Runs on your machine with your keys. Nothin
 nothing phones home.
 
 ```
-waterfall enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
+verified-email-finder enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
   --verify millionverifier --crm hubspot --max-cost 20
 ```
 
@@ -29,7 +29,7 @@ setup hour cost more than the markup you would save. Use the SaaS, and come back
 ## Try it in one minute, no keys
 
 ```
-git clone https://github.com/derrtaderr/waterfall && cd waterfall
+git clone https://github.com/derrtaderr/verified-email-finder && cd verified-email-finder
 npm test
 npm run demo
 ```
@@ -44,7 +44,7 @@ work (CRM suppression) carries on.
 
 <!-- demo:start -->
 ```text
-waterfall replay: 10 rows, ceiling $0.1000 per run
+verified-email-finder replay: 10 rows, ceiling $0.1000 per run
   ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
   enriched        5  -> out/demo/enriched.csv
   skipped in CRM  2  -> out/demo/skipped-in-crm.csv
@@ -66,7 +66,7 @@ they are free, and the spend is projected against the ceiling.
 
 <!-- demo-dry:start -->
 ```text
-waterfall replay (dry run, nothing bought): 10 rows, ceiling $0.1000 per run
+verified-email-finder replay (dry run, nothing bought): 10 rows, ceiling $0.1000 per run
   ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
   enriched        0
   skipped in CRM  2
@@ -99,7 +99,7 @@ A test checks that both blocks above are exactly what the commands print, so the
    call, by name and company domain, and also by email when the row has one. A person who is already there goes to `skipped-in-crm.csv` and costs nothing. If the CRM
    check itself fails, the row is not enriched, because there is no proof the person is new.
 4. **Never buy the same answer twice.** Every paid answer (a provider's answer for a person, the
-   verifier's verdict for an address) is appended to `.waterfall/cache.json` the moment it is
+   verifier's verdict for an address) is appended to `.verified-email-finder/cache.json` the moment it is
    bought, and the file is never rewritten or truncated. Re-runs and duplicate rows are free. Outages
    are never cached, so the next run retries them. A row on which every provider errored reads
    `finders-unavailable` in `unresolved.csv` (the summary counts them), so you re-run it later
@@ -125,14 +125,14 @@ A test checks that both blocks above are exactly what the commands print, so the
 Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
 missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
 no `--max-cost` on a real run, an `--out` or `--cache` location that is not writable, a cache file
-that is not a waterfall cache, a cache already in use by another run, an `--out` directory another
-run (a dry run included) is writing, and output files in `--out` that waterfall did not write (pass
+that is not a verified-email-finder cache, a cache already in use by another run, an `--out` directory another
+run (a dry run included) is writing, and output files in `--out` that verified-email-finder did not write (pass
 `--overwrite` to replace them).
 
 ## Real runs
 
-There is nothing to install beyond Node. Run `node bin/waterfall.js enrich ...` from the clone, or
-run `npm link` once in the clone to get a `waterfall` command on your PATH (the examples use it).
+There is nothing to install beyond Node. Run `node bin/verified-email-finder.js enrich ...` from the clone, or
+run `npm link` once in the clone to get a `verified-email-finder` command on your PATH (the examples use it).
 
 Set the keys for the adapters you list.
 
@@ -183,16 +183,16 @@ in [SPEC.md](SPEC.md) section 9.
 
 ## Use it from an agent (MCP)
 
-The server is `bin/waterfall-mcp.js` in your clone. Add it to your MCP client's config with
+The server is `bin/verified-email-finder-mcp.js` in your clone. Add it to your MCP client's config with
 absolute paths (for Claude Code, a `.mcp.json` in your project or `claude mcp add`; for Claude
 Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
 
 ```json
 {
   "mcpServers": {
-    "waterfall": {
+    "verified-email-finder": {
       "command": "node",
-      "args": ["/absolute/path/to/waterfall/bin/waterfall-mcp.js", "--root", "/absolute/path/to/your/lists"],
+      "args": ["/absolute/path/to/verified-email-finder/bin/verified-email-finder-mcp.js", "--root", "/absolute/path/to/your/lists"],
       "env": {
         "LEADMAGIC_API_KEY": "...", "PROSPEO_API_KEY": "...", "HUNTER_API_KEY": "...", "APOLLO_API_KEY": "...",
         "MILLIONVERIFIER_API_KEY": "...", "HUBSPOT_ACCESS_TOKEN": "..."
@@ -202,7 +202,7 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
 }
 ```
 
-Two tools. `enrich_csv` runs the waterfall, and `plan_enrichment` is the dry run. Both take
+Two tools. `enrich_csv` runs the verified-email-finder, and `plan_enrichment` is the dry run. Both take
 `path`, `providers`, `verify`, and optionally `crm`, `maxCost`, `noCeiling`, `prices` (an object
 such as `{"hunter": 0.024}`), `fresh`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
 and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
@@ -218,13 +218,13 @@ addresses; `totals`, `byAdapter`, `projection` and `files` follow. A crash is a 
 a result (`ledger.json` still records `run.crashed`). The tool descriptions tell the agent all of
 this.
 
-The server only writes inside its root: `--root`, else `WATERFALL_ROOT`, else the directory it was
+The server only writes inside its root: `--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the directory it was
 started in. Relative `path`, `outDir` and `cache` resolve inside the root, and an `outDir` or
 `cache` outside it (via `..`, an absolute path or a symlink) is refused. `outDir` defaults to the
-root and `cache` to `.waterfall/cache.json` under it. Tool calls run one at a time, so two runs
+root and `cache` to `.verified-email-finder/cache.json` under it. Tool calls run one at a time, so two runs
 sharing a cache never buy the same answer twice.
 
-Enriching ten thousand rows burns no model tokens, because the waterfall is a deterministic
+Enriching ten thousand rows burns no model tokens, because the verified-email-finder is a deterministic
 program, not an agent guessing.
 
 ## How this compares

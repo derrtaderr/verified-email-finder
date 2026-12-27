@@ -1,9 +1,9 @@
 ---
-name: waterfall metrics
+name: verified-email-finder metrics
 read_by: the pre-ship check (verifies the instrumentation below exists), and the maintainer's weekly review once public
 status: current
 ---
-# Metrics: waterfall
+# Metrics: verified-email-finder
 
 The tool has no telemetry by design (the user's keys, the user's machine, nothing phones home), so
 every number below is either written locally by the tool or volunteered by the user.

@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const SKIP = new Set(['.git', 'node_modules', 'out', '.waterfall']);
+const SKIP = new Set(['.git', 'node_modules', 'out', '.verified-email-finder']);
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
     if (SKIP.has(name)) continue;

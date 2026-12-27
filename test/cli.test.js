@@ -115,7 +115,7 @@ test('--prices overrides an adapter price and the ladder re-sorts', async () => 
 test('--help prints usage and exits 0', async () => {
   const r = await run(['--help']);
   assert.equal(r.code, 0);
-  assert.match(r.out, /waterfall enrich <leads\.csv>/);
+  assert.match(r.out, /verified-email-finder enrich <leads\.csv>/);
 });
 
 test('--fresh on a dry run never touches an existing cache file', async () => {
@@ -162,7 +162,7 @@ test('a corrupt cache file is a refusal at start, before any spend', async () =>
   writeFileSync(join(d, 'cache.json'), '{not json');
   const r = await run(replayArgs(d, ['--max-cost', '1']));
   assert.equal(r.code, 2);
-  assert.match(r.err, /cache file .* is not a waterfall cache/);
+  assert.match(r.err, /cache file .* is not a verified-email-finder cache/);
   assert.ok(!existsSync(join(d, 'ledger.json')));
 });
 

@@ -23,7 +23,7 @@ function breakStale(path, held, me, label) {
       if (e.code !== 'EEXIST') throw e;
       const b = readJson(brk);
       if (b && b.host === me.host && Number.isInteger(b.pid) && !alive(b.pid)) {
-        throw new LockBusy(`${label} lock ${brk} was left by a crashed run (pid ${b.pid}); if no waterfall run is active, delete it`);
+        throw new LockBusy(`${label} lock ${brk} was left by a crashed run (pid ${b.pid}); if no verified-email-finder run is active, delete it`);
       }
       pause(5);
       continue;
@@ -41,7 +41,7 @@ function breakStale(path, held, me, label) {
   }
   // Breaking takes microseconds. A break file still there after a second (an empty one from a kill
   // between create and write, or one whose holder hung) is a leftover.
-  throw new LockBusy(`${label} lock ${brk} has been held for over a second (left by a killed run, or unreadable); if no waterfall run is active, delete it`);
+  throw new LockBusy(`${label} lock ${brk} has been held for over a second (left by a killed run, or unreadable); if no verified-email-finder run is active, delete it`);
 }
 
 // Defaults describe the cache lock (<cache>.lock). The out-dir lock passes its own path and words.
@@ -83,7 +83,7 @@ export function acquireLock(cachePath, { warn = () => {}, path = `${cachePath}.l
       if (breakStale(path, held, me, label)) warn(`removed a stale ${label} lock left by pid ${held.pid} (started ${held.startedAt})`);
       continue;
     }
-    throw new LockBusy(`${subject} is in use by another waterfall run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or ${hint}; if no waterfall run is active (a pid can be reused after a reboot), delete ${path}`);
+    throw new LockBusy(`${subject} is in use by another verified-email-finder run (pid ${held.pid}, started ${held.startedAt}${held.host === me.host ? '' : ` on ${held.host}`}); wait for it, or ${hint}; if no verified-email-finder run is active (a pid can be reused after a reboot), delete ${path}`);
   }
   throw new LockBusy(`could not take the ${label} lock ${path}`);
 }

@@ -30,7 +30,7 @@ test('MCP: verifier down for an address -> complete false, outages and verifier-
 });
 
 // Summary lines that state results, never a degraded state on their own.
-const NEUTRAL = [/^waterfall /, /^ {2}ladder /, /^ {2}enriched /, /^ {2}skipped in CRM /, /^ {2}unresolved /, /^ {2}would need spend /,
+const NEUTRAL = [/^verified-email-finder /, /^ {2}ladder /, /^ {2}enriched /, /^ {2}skipped in CRM /, /^ {2}unresolved /, /^ {2}would need spend /,
   /^ {2}spent \$/, /^ {2}cache hits /, /^ {4}\S+ +\d+ calls /, /^ {2}ledger -> /, /^ {2}projected spend /, /^ {2}note: a dry run /];
 // Informational lines: true and useful, and the run is still complete.
 const INFO = [/^ {2}already had an email /, /^ {2}spent across \d+ runs /, /^ {2}email column /];

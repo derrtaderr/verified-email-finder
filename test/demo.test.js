@@ -8,7 +8,7 @@ import { parseCsv } from '../src/csv.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(root);
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-// The script is "<clear its out dir> && node bin/waterfall.js ..."; replay both halves in-process.
+// The script is "<clear its out dir> && node bin/verified-email-finder.js ..."; replay both halves in-process.
 const scriptArgs = (name) => pkg.scripts[name].split(' && ').pop().split(/\s+/).slice(2);
 const outOf = (name) => scriptArgs(name)[scriptArgs(name).indexOf('--out') + 1];
 

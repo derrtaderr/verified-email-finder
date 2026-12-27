@@ -1,15 +1,15 @@
 ---
-name: waterfall user flow
+name: verified-email-finder user flow
 read_by: the pre-ship check, which walks the build against this file before the repo goes public
 status: current
 ---
-# Flow: waterfall
+# Flow: verified-email-finder
 
 ## Entry points
 
 1. **Clean clone, no keys.** `git clone`, `npm test`, `npm run demo`, `npm run demo:dry`. Needs Node 20+ only.
-2. **CLI on a real list.** `node bin/waterfall.js enrich leads.csv --providers ... --verify ... [--crm ...] --max-cost N`, keys in the environment.
-3. **Agent over MCP.** `bin/waterfall-mcp.js` in an MCP client config; tools `enrich_csv` and `plan_enrichment`.
+2. **CLI on a real list.** `node bin/verified-email-finder.js enrich leads.csv --providers ... --verify ... [--crm ...] --max-cost N`, keys in the environment.
+3. **Agent over MCP.** `bin/verified-email-finder-mcp.js` in an MCP client config; tools `enrich_csv` and `plan_enrichment`.
 
 ## Happy path (real list)
 
@@ -43,15 +43,15 @@ status: current
 | `--prices` names an unknown adapter | `--prices names unknown adapter` |
 | `--out` is an existing file | `is a file, not a directory` |
 | `--out` or `--cache` location not writable | `is not writable` |
-| `--out` holds output files waterfall did not write | `not written by waterfall; pass --overwrite to replace` |
+| `--out` holds output files verified-email-finder did not write | `not written by verified-email-finder; pass --overwrite to replace` |
 | `--replay` dir missing | `does not exist` |
 | CSV lacks required columns (no accepted header variant either) | `missing column(s): first_name, last_name, domain`, then `columns found: ...` and `<column> accepts: ...` for each |
 | CSV has a header only | `has no data rows` |
-| Cache file that is not a waterfall cache (unrelated JSON, `null`, `[]`, empty) | `is not a waterfall cache` |
-| Cache in use by another run (live lock) | `is in use by another waterfall run (pid N, started ...); wait for it, or use a different --cache; if no waterfall run is active (a pid can be reused after a reboot), delete <cache>.lock` |
-| `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another waterfall run (pid N, started ...); wait for it, or use a different --out; if no waterfall run is active (a pid can be reused after a reboot), delete <out>/.waterfall-out.lock` |
+| Cache file that is not a verified-email-finder cache (unrelated JSON, `null`, `[]`, empty) | `is not a verified-email-finder cache` |
+| Cache in use by another run (live lock) | `is in use by another verified-email-finder run (pid N, started ...); wait for it, or use a different --cache; if no verified-email-finder run is active (a pid can be reused after a reboot), delete <cache>.lock` |
+| `--out` in use by another run, a dry run included (live lock) | `--out <dir> is in use by another verified-email-finder run (pid N, started ...); wait for it, or use a different --out; if no verified-email-finder run is active (a pid can be reused after a reboot), delete <out>/.verified-email-finder-out.lock` |
 | Unreadable cache lock file | `cache lock ... is unreadable; if no run is active, delete it` |
-| A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no waterfall run is active, delete it`, or for an empty one `... has been held for over a second (left by a killed run, or unreadable); if no waterfall run is active, delete it` |
+| A `.lock.break` file left by a run that crashed while removing a stale lock | `cache lock ....lock.break was left by a crashed run (pid N); if no verified-email-finder run is active, delete it`, or for an empty one `... has been held for over a second (left by a killed run, or unreadable); if no verified-email-finder run is active, delete it` |
 | MCP `outDir` / `cache` outside the server root (`..`, absolute, symlink) | `is outside the server root` |
 
 Over MCP each refusal returns `isError: true` with the same text (flags named as MCP fields:
@@ -97,7 +97,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 - Adapter drift (provider changed its API): shows as outage lines with the HTTP status; set that provider aside in `--providers` and open an issue.
 - Foreign cache file: move it aside or pass `--cache <new path>`.
 - Interrupted, crashed or killed: re-run the same command (no `--overwrite` needed); every paid answer comes from the cache at $0, and the earlier attempts journal is kept beside the new one.
-- Cache in use: wait for the other run, or pass a different `--cache`. If no waterfall run is active (after a reboot a pid can belong to another program), delete the `<cache>.lock` the message names.
-- `--out` in use: wait for the other run, or pass a different `--out`. If no waterfall run is active, delete the `<out>/.waterfall-out.lock` the message names.
+- Cache in use: wait for the other run, or pass a different `--cache`. If no verified-email-finder run is active (after a reboot a pid can belong to another program), delete the `<cache>.lock` the message names.
+- `--out` in use: wait for the other run, or pass a different `--out`. If no verified-email-finder run is active, delete the `<out>/.verified-email-finder-out.lock` the message names.
 - DROPPED / HALTED: fix the named key, re-run.
 - Foreign files in `--out`: choose another `--out` or pass `--overwrite`.

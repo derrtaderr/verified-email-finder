@@ -1,4 +1,4 @@
-# waterfall: own-key enrichment, verified, cached, suppressed, ledgered
+# verified-email-finder: own-key enrichment, verified, cached, suppressed, ledgered
 
 Status: spec, written before any code (2026-10-05). The code is held to this file; when they
 disagree, the code changes or this file changes in the same commit.
@@ -12,7 +12,7 @@ gate, dedupe, and a view of what was spent. This tool is that orchestration, on 
 the user's machine.
 
 ```
-waterfall enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
+verified-email-finder enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
   --verify millionverifier --crm hubspot --max-cost 20 [--dry-run]
 ```
 
@@ -42,7 +42,7 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
    use by another run, and foreign output files in `--out` (unless `--overwrite`).
 9. Replay mode (`--replay <dir>`): adapters talk to recorded synthetic responses instead of the
    network; no keys needed. This powers the tests and the keyless demo.
-10. MCP server (`waterfall-mcp`, stdio, JSON-RPC 2.0) exposing the same engine.
+10. MCP server (`verified-email-finder-mcp`, stdio, JSON-RPC 2.0) exposing the same engine.
 11. Adapters: finders `leadmagic`, `prospeo`, `hunter`, `apollo`; verifier `millionverifier`; CRM
     `hubspot`. Adapter five (LinkedIn profile URL lookup) is specified in §10 and built only if the
     core lands with room.
@@ -144,8 +144,8 @@ Auth rule: three consecutive 401/403 failures from one adapter drop a finder for
 
 ## 7. Cache and suppression
 
-Cache file: `--cache <path>` (default `.waterfall/cache.json`), an append-only journal. Line 1 is the
-format marker `{"waterfall":"cache","version":1}`; every later line is `{"k": key, "v": answer}`,
+Cache file: `--cache <path>` (default `.verified-email-finder/cache.json`), an append-only journal. Line 1 is the
+format marker `{"verified-email-finder":"cache","version":1}`; every later line is `{"k": key, "v": answer}`,
 appended synchronously the moment an answer is bought (later lines win; a torn last line from a
 crash is ignored). It is never rewritten from memory (another process may have appended answers
 this one never saw); a dry run never touches it.
@@ -165,16 +165,16 @@ removed with a warning; a lock from another host, or an unreadable one, refuses 
 Removing a stale lock is serialized by a second exclusive file, `<cache>.lock.break`: inside it the
 lock is re-read and removed only if it is still the same stale holder, so runs that start together
 after a crash end with exactly one holder. A break file left by a run that crashed mid-break (a
-dead pid, or an empty file still there after a second) refuses with its path (`if no waterfall
+dead pid, or an empty file still there after a second) refuses with its path (`if no verified-email-finder
 run is active, delete it`).
 
-An in-use refusal (either lock) names the lock file and says it may be deleted if no waterfall run
+An in-use refusal (either lock) names the lock file and says it may be deleted if no verified-email-finder run
 is active, because after a reboot the recorded pid can belong to an unrelated live process.
 
 A lock file read between its creation and its write (another run is taking it) is re-read for up
 to 200 ms before it is called unreadable, so a racing run is told "in use", never to delete it.
 
-Out-dir lock: every run, a dry run included, takes `<out>/.waterfall-out.lock` the same way, before
+Out-dir lock: every run, a dry run included, takes `<out>/.verified-email-finder-out.lock` the same way, before
 the cache lock and before the out dir's contents are inspected (so a racing run is told "in use",
 never that a live run's half-written journal is a foreign file to overwrite). A second run on the same `--out` (a dry run, or a run on another cache) refuses at
 start naming the holder, so it can never rotate a live run's attempts journal or overwrite its
@@ -210,7 +210,7 @@ reason `crm-unavailable`. `--crm` is optional; without it the ledger records `su
 
 ```json
 {
-  "waterfall": "ledger",
+  "verified-email-finder": "ledger",
   "version": 1,
   "run": { "mode": "live|replay", "dryRun": false, "maxCost": 20, "finders": ["..."],
            "verifier": "...", "crm": "...|null", "suppression": "on|off", "capped": false,
@@ -241,7 +241,7 @@ advice to re-run later), `ceiling`,
 real run).
 
 Durability: each attempt is appended to `ledger.attempts.jsonl` (marker line
-`{"waterfall":"attempts","version":1,"startedAt":...}`) as it is recorded. An existing journal is
+`{"verified-email-finder":"attempts","version":1,"startedAt":...}`) as it is recorded. An existing journal is
 never truncated: it is renamed to `ledger.attempts.<startedAt>.jsonl` before the new run starts, and
 an out dir holding our journal (even without `ledger.json`, after a kill) counts as ours. `ledger.json` and the CSVs are written
 atomically (temp file, then rename) at the end; on a crash `ledger.json` is still written with
@@ -252,7 +252,7 @@ Output files: the user's header and cells pass through verbatim. Only the tool's
 written: `email`, `email_source`, `email_verifier`, `email_status` in `enriched.csv` (the mapped email
 column, such as `Email` or `Work Email`, is replaced in place), `crm_id` and `reason` in the
 side files. Before the first paid call `--out` and the cache location must be writable, and
-`--out` may hold the output file names only if its `ledger.json` carries the `waterfall: "ledger"`
+`--out` may hold the output file names only if its `ledger.json` carries the `verified-email-finder: "ledger"`
 marker, else `--overwrite` is required.
 
 `wasted` = cost of finder answers that were rejected + cost of the verifier calls that rejected them.
@@ -268,7 +268,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 
 ## 11. MCP surface
 
-`waterfall-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
+`verified-email-finder-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
 - `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, overwrite?, outDir?, cache?, replay? }` ->
   `{ complete, degraded[], warnings[], run: { capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
   `degraded` holds one line per state the CLI reports (outages with the count per adapter, capped,
@@ -281,7 +281,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 - `plan_enrichment { ...same }` -> dry-run projection
 
 The same start refusals apply and return `isError: true` with the reason. Writes are confined to a
-root (`--root`, else `WATERFALL_ROOT`, else the server's cwd): `outDir` and `cache` resolve inside
+root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `outDir` and `cache` resolve inside
 it, and anything outside (via `..`, an absolute path, or a symlink, resolved through the deepest
 existing ancestor) is refused before any file is created. Tool calls are serialized, so runs that
 share a cache never buy the same answer twice.

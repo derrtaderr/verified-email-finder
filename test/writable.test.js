@@ -57,23 +57,23 @@ test('an unrelated ledger.json in --out is never overwritten without --overwrite
   writeFileSync(join(d, 'ledger.json'), '{"mine": true}\n');
   const r = await run(d, join(d, 'cache.json'));
   assert.equal(r.code, 2);
-  assert.match(r.err, /--out .* holds ledger.json not written by waterfall; pass --overwrite to replace/);
+  assert.match(r.err, /--out .* holds ledger.json not written by verified-email-finder; pass --overwrite to replace/);
   assert.equal(readFileSync(join(d, 'ledger.json'), 'utf8'), '{"mine": true}\n');
   assert.equal((await run(d, join(d, 'cache.json'), ['--overwrite'])).code, 0);
 });
 
-test('a stray enriched.csv with no waterfall ledger beside it is protected too', async () => {
+test('a stray enriched.csv with no verified-email-finder ledger beside it is protected too', async () => {
   const d = tmp();
   writeFileSync(join(d, 'enriched.csv'), 'precious\n');
   const r = await run(d, join(d, 'cache.json'));
   assert.equal(r.code, 2);
-  assert.match(r.err, /holds enriched.csv not written by waterfall/);
+  assert.match(r.err, /holds enriched.csv not written by verified-email-finder/);
 });
 
-test('re-running into a previous waterfall output directory just works', async () => {
+test('re-running into a previous verified-email-finder output directory just works', async () => {
   const d = tmp();
   assert.equal((await run(d, join(d, 'cache.json'))).code, 0);
   const again = await run(d, join(d, 'cache.json'));
   assert.equal(again.code, 0, again.err);
-  assert.equal(JSON.parse(readFileSync(join(d, 'ledger.json'), 'utf8')).waterfall, 'ledger');
+  assert.equal(JSON.parse(readFileSync(join(d, 'ledger.json'), 'utf8'))['verified-email-finder'], 'ledger');
 });

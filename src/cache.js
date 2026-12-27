@@ -5,25 +5,25 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } fr
 import { dirname } from 'node:path';
 import { normalizeDomain } from './domain.js';
 
-export const CACHE_MARKER = { waterfall: 'cache', version: 1 };
+export const CACHE_MARKER = { 'verified-email-finder': 'cache', version: 1 };
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
 export const personKey = (p) => [norm(p.first_name), norm(p.last_name), normalizeDomain(p.domain)].join('|');
 
-const notOurs = (path) => new Error(`cache file ${path} is not a waterfall cache (no format marker); move it aside or pass --cache <new path>`);
+const notOurs = (path) => new Error(`cache file ${path} is not a verified-email-finder cache (no format marker); move it aside or pass --cache <new path>`);
 
-export function isWaterfallCache(path) {
+export function isOurCache(path) {
   try {
     const first = JSON.parse(readFileSync(path, 'utf8').split('\n', 1)[0]);
-    return first?.waterfall === CACHE_MARKER.waterfall && first?.version === CACHE_MARKER.version;
+    return first?.['verified-email-finder'] === CACHE_MARKER['verified-email-finder'] && first?.version === CACHE_MARKER.version;
   } catch { return false; }
 }
 
 // Unreadable lines (a torn tail from a crash, or damage anywhere) are skipped and counted,
 // never fatal to every other cached answer.
 function load(path) {
-  if (!isWaterfallCache(path)) throw notOurs(path);
+  if (!isOurCache(path)) throw notOurs(path);
   const data = {};
   let corrupt = 0;
   for (const line of readFileSync(path, 'utf8').split('\n').slice(1)) {
@@ -39,7 +39,7 @@ const endsWithNewline = (path) => { const t = readFileSync(path, 'utf8'); return
 
 export function openCache(path, { fresh = false } = {}) {
   const exists = !!path && existsSync(path);
-  if (exists && !isWaterfallCache(path)) throw notOurs(path); // even with fresh: never overwrite a foreign file
+  if (exists && !isOurCache(path)) throw notOurs(path); // even with fresh: never overwrite a foreign file
   const loaded = exists ? load(path) : { data: {}, corrupt: 0 };
   let data = fresh ? {} : loaded.data;
   let started = exists; // has a valid journal we may append to
@@ -58,7 +58,7 @@ export function openCache(path, { fresh = false } = {}) {
         mkdirSync(dirname(path), { recursive: true });
         try { writeFileSync(path, header, { flag: 'wx' }); } catch (e) {
           if (e.code !== 'EEXIST') throw e;
-          if (!isWaterfallCache(path)) throw notOurs(path);
+          if (!isOurCache(path)) throw notOurs(path);
         }
         started = true;
       }

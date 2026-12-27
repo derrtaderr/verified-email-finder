@@ -48,10 +48,10 @@ test('a crash after N paid calls leaves those N in the cache, the attempts journ
 });
 
 function startDemo(d, { delay = 120 } = {}) {
-  const args = [join(root, 'bin/waterfall.js'), 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
+  const args = [join(root, 'bin/verified-email-finder.js'), 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
     '--crm', 'hubspot', '--replay', join(root, 'examples/recordings'), '--out', join(d, 'out'), '--cache', join(d, 'cache.json'), '--max-cost', '1'];
   let err = '';
-  const child = spawn(process.execPath, args, { cwd: d, env: { PATH: process.env.PATH, WATERFALL_REPLAY_DELAY_MS: String(delay) } });
+  const child = spawn(process.execPath, args, { cwd: d, env: { PATH: process.env.PATH, VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS: String(delay) } });
   child.stderr.on('data', (b) => { err += b; });
   const done = new Promise((res) => child.on('exit', (code, signal) => res({ code, signal, err: () => err })));
   return { child, done };

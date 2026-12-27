@@ -29,8 +29,8 @@ export function replayTransport(dir) {
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
     for (const rec of JSON.parse(readFileSync(join(dir, file), 'utf8'))) table.set(sig(rec.request), rec.response);
   }
-  // WATERFALL_REPLAY_DELAY_MS simulates network latency, so interrupts can be rehearsed keylessly.
-  const delay = Number(process.env.WATERFALL_REPLAY_DELAY_MS) || 0;
+  // VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS simulates network latency, so interrupts can be rehearsed keylessly.
+  const delay = Number(process.env.VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS) || 0;
   return async (req) => {
     if (delay) await new Promise((r) => setTimeout(r, delay));
     const rec = table.get(sig(req));

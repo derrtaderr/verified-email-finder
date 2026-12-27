@@ -9,10 +9,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'wf-lock-'));
-const bin = join(root, 'bin/waterfall.js');
+const bin = join(root, 'bin/verified-email-finder.js');
 const args = (out, cache) => [bin, 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
   '--crm', 'hubspot', '--replay', join(root, 'examples/recordings'), '--out', out, '--cache', cache, '--max-cost', '1'];
-const env = (delay) => ({ PATH: process.env.PATH, ...(delay ? { WATERFALL_REPLAY_DELAY_MS: String(delay) } : {}) });
+const env = (delay) => ({ PATH: process.env.PATH, ...(delay ? { VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS: String(delay) } : {}) });
 
 function start(out, cache, delay) {
   let err = '';
@@ -39,7 +39,7 @@ test('a second process on the same cache refuses at start, names the holder, and
   await waitForPaid(join(d, 'outA'));
   const b = runSync(join(d, 'outB'), cache);
   assert.equal(b.status, 2, b.stderr);
-  assert.match(b.stderr, /cache .*cache\.json is in use by another waterfall run \(pid \d+, started 20\d\d-/);
+  assert.match(b.stderr, /cache .*cache\.json is in use by another verified-email-finder run \(pid \d+, started 20\d\d-/);
   assert.ok(!existsSync(join(d, 'outB', 'ledger.json')), 'B spent nothing and wrote no ledger');
   assert.equal((await a.done).code, 0);
   assert.ok(!existsSync(`${cache}.lock`), 'the lock is released on exit');
@@ -78,7 +78,7 @@ test('a lock whose pid is alive is honoured even if it is old; a garbage lock fi
   writeFileSync(`${cache}.lock`, JSON.stringify({ pid: process.pid, startedAt: '2020-01-01T00:00:00.000Z', host: 'here' }));
   const b = runSync(join(d, 'o'), cache);
   assert.equal(b.status, 2);
-  assert.match(b.stderr, /in use by another waterfall run \(pid \d+/);
+  assert.match(b.stderr, /in use by another verified-email-finder run \(pid \d+/);
   writeFileSync(`${cache}.lock`, 'not json');
   const c = runSync(join(d, 'o'), cache);
   assert.equal(c.status, 2);

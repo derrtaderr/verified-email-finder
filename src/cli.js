@@ -1,7 +1,7 @@
 import { relative } from 'node:path';
 import { prepare, execute, Refusal } from './run.js';
 
-export const USAGE = `waterfall enrich <leads.csv> --providers <finder,...> --verify <verifier> [options]
+export const USAGE = `verified-email-finder enrich <leads.csv> --providers <finder,...> --verify <verifier> [options]
 
   --providers a,b,c   finder adapters; run cheapest first (leadmagic, prospeo, hunter, apollo)
   --verify name       verifier adapter, required (millionverifier)
@@ -11,9 +11,9 @@ export const USAGE = `waterfall enrich <leads.csv> --providers <finder,...> --ve
                       A re-run gets a fresh budget; ledger.json sums spend across runs
   --dry-run           no paid calls; CRM + cache only, projects best and worst spend
   --out dir           where enriched.csv, skipped-in-crm.csv, unresolved.csv, ledger.json go (.)
-  --cache path        answer cache (.waterfall/cache.json)
+  --cache path        answer cache (.verified-email-finder/cache.json)
   --fresh             ignore cached answers (re-buys them)
-  --overwrite         replace output files in --out that waterfall did not write
+  --overwrite         replace output files in --out that verified-email-finder did not write
   --refind            also enrich rows whose email cell already holds an address (skipped by
                       default; a cell without @, such as N/A or -, is treated as blank)
   --prices file.json  override per-call prices, e.g. {"hunter": 0.024}

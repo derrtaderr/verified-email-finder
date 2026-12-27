@@ -22,11 +22,11 @@ Separately, the locks and the MCP result had gaps a careful operator would hit.
 | F3 | A blank `Email` beside a filled `Work Email` bought the person silently; nothing named the column read | See "More than one email column" below |
 | N7, F1, F10 | The MCP result omitted degraded states, so an agent could report a partial run as done | The body carries `complete`, `degraded`, `warnings`, `run` and `columns`; any outage makes `complete` false; a parity test fails if the CLI summary gains a state with no MCP line; the tool descriptions explain the fields |
 | N1 | Stale-lock race: two holders after a crash | Breaking a stale lock is serialized by a second `wx` file (`<lock>.break`); inside it the lock is re-read and removed only if it is still the same stale holder |
-| F5 | An empty break file (a kill between create and write) refused forever with no advice | After a second it refuses with its path and "if no waterfall run is active, delete it", like a dead-pid break file |
+| F5 | An empty break file (a kill between create and write) refused forever with no advice | After a second it refuses with its path and "if no verified-email-finder run is active, delete it", like a dead-pid break file |
 | F6 | A racing run could read a lock or journal mid-write and be told to delete or overwrite a live run's file | A half-written lock is re-read for up to 200 ms; the out-dir lock is taken before the out dir's files are inspected |
 | N2 | A throw after the lock was taken leaked it in the MCP server | prepare releases its locks on a throw; execute and the MCP call release in `finally` |
-| N3 | The out dir had no lock | Every run (dry or real) takes `<out>/.waterfall-out.lock`; a second run on the same `--out` refuses at start |
-| F4 | A lock whose pid was reused after a reboot refused forever with only "wait for it" | Every in-use refusal names the lock file and says to delete it if no waterfall run is active |
+| N3 | The out dir had no lock | Every run (dry or real) takes `<out>/.verified-email-finder-out.lock`; a second run on the same `--out` refuses at start |
+| F4 | A lock whose pid was reused after a reboot refused forever with only "wait for it" | Every in-use refusal names the lock file and says to delete it if no verified-email-finder run is active |
 | F9 | A CSV path that is a directory crashed (EISDIR, exit 1) | Refusal `cannot read ... (it is a directory)`, exit 2 |
 
 ## Design decisions

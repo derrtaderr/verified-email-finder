@@ -15,7 +15,7 @@ test('initialize advertises tools', async () => {
   const s = createServer({ env: {}, root: TMPROOT });
   const r = await s.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
   assert.equal(r.id, 1);
-  assert.equal(r.result.serverInfo.name, 'waterfall');
+  assert.equal(r.result.serverInfo.name, 'verified-email-finder');
   assert.ok(r.result.capabilities.tools);
 });
 
@@ -59,7 +59,7 @@ test('unknown tool and unknown method are JSON-RPC errors; notifications get no 
 });
 
 test('the bin speaks newline-delimited JSON-RPC over stdio', async () => {
-  const child = spawn(process.execPath, [fileURLToPath(new URL('../bin/waterfall-mcp.js', import.meta.url))], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../bin/verified-email-finder-mcp.js', import.meta.url))], { stdio: ['pipe', 'pipe', 'inherit'] });
   const reply = new Promise((res) => {
     let buf = '';
     child.stdout.on('data', (d) => { buf += d; if (buf.includes('\n')) res(JSON.parse(buf.split('\n')[0])); });
