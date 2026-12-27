@@ -7,6 +7,8 @@ function parseRecords(text) {
   let quoted = false;
   let line = 1;
   let openedOn = 0;
+  let closedOn = 0;
+  let swallowed = null; // a quoted cell that runs over lines and then has text after its closing quote
   const lines = []; // the line each record starts on
   let startedOn = 1;
   for (let i = 0; i < text.length; i++) {
@@ -14,23 +16,26 @@ function parseRecords(text) {
     if (c === '\n' || (c === '\r' && text[i + 1] !== '\n')) line++;
     if (quoted) {
       if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+        if (text[i + 1] === '"') { field += '"'; i++; } else { quoted = false; closedOn = line; }
       } else field += c;
-    } else if (c === '"' && field === '') { quoted = true; openedOn = line; } // mid-cell (6" pipe) it is a character
-    else if (c === ',') { row.push(field); field = ''; }
+    } else if (c === '"' && field.trim() === '' && !closedOn) { quoted = true; openedOn = line; } // mid-cell (6" pipe) it is a character
+    else if (c === ',') { row.push(field); field = ''; closedOn = 0; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') { i++; line++; }
-      row.push(field); records.push(row); lines.push(startedOn); row = []; field = ''; startedOn = line;
-    } else field += c;
+      row.push(field); records.push(row); lines.push(startedOn); row = []; field = ''; startedOn = line; closedOn = 0;
+    } else {
+      if (closedOn > openedOn && c.trim()) swallowed ??= { from: openedOn, to: closedOn };
+      field += c;
+    }
   }
   if (field !== '' || row.length) { row.push(field); records.push(row); lines.push(startedOn); }
   const keep = records.map((r) => !(r.length === 1 && r[0] === ''));
-  return { records: records.filter((_, i) => keep[i]), lines: lines.filter((_, i) => keep[i]), unclosed: quoted ? openedOn : 0 };
+  return { records: records.filter((_, i) => keep[i]), lines: lines.filter((_, i) => keep[i]), unclosed: quoted ? openedOn : 0, swallowed };
 }
 
 export function parseCsvTable(text) {
-  const { records, lines, unclosed } = parseRecords(String(text).replace(/^\uFEFF/, ''));
-  return { lines: lines.slice(1), unclosed, header: (records[0] ?? []).map((h) => h.trim()), records: records.slice(1) };
+  const { records, lines, unclosed, swallowed } = parseRecords(String(text).replace(/^\uFEFF/, ''));
+  return { lines: lines.slice(1), unclosed, swallowed, header: (records[0] ?? []).map((h) => h.trim()), records: records.slice(1) };
 }
 
 export function parseCsv(text) {

@@ -1,5 +1,5 @@
 // Shared by the CLI and the MCP server: validate everything at start, then run and write files.
-import { readFileSync, writeFileSync, appendFileSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, realpathSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
 import { mapColumns, missingColumnsMessage, REQUIRED, allMatches, extraEmailColumns, otherPeopleEmailColumns } from './columns.js';
@@ -110,7 +110,8 @@ export function prepare(opts, env = process.env) {
   const table = parseCsvTable(csvText);
   const header = table.header;
   if (table.unclosed) problems.push(`${opts.csv}: the quote opened on line ${table.unclosed} is never closed, so the rows after it cannot be read`);
-  const wide = table.unclosed ? -1 : table.records.findIndex((r) => r.slice(header.length).some((c) => c.trim()));
+  else if (table.swallowed) problems.push(`${opts.csv}: the quote opened on line ${table.swallowed.from} runs into line ${table.swallowed.to}, so the rows between would be lost; remove it or double it`);
+  const wide = table.unclosed || table.swallowed ? -1 : table.records.findIndex((r) => r.slice(header.length).some((c) => c.trim()));
   if (wide >= 0) problems.push(`${opts.csv}: line ${table.lines[wide]} has ${table.records[wide].length} cells but the header has ${header.length} (is there a comma in a cell that needs quotes?)`);
   const at = mapColumns(header);
   // An address in any column that holds addresses counts as the person's existing email, so a
@@ -331,7 +332,8 @@ async function executeHeld(p, { display = (x) => x, shouldStop } = {}) {
     else {
       // Never leave a previous run's list behind, unless it is the list this run was given.
       const old = join(p.outDir, 'already-had-email.csv');
-      if (old !== p.csvPath) rmSync(old, { force: true });
+      const real = (f) => (existsSync(f) ? realpathSync(f) : f);
+      if (real(old) !== real(p.csvPath)) rmSync(old, { force: true });
     }
     atomic(paths.unresolved, table(p, result.unresolved, ['reason']));
   }

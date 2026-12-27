@@ -17,7 +17,9 @@ export default {
       body: { filterGroups, properties: ['email'], limit: 1 },
     });
     if (!ok(res)) throw httpError('hubspot', res);
-    const hit = field('hubspot', res.body, 'results')?.[0];
+    const results = field('hubspot', res.body, 'results');
+    if (!Array.isArray(results)) throw new Error('hubspot: unexpected answer ("results" is not a list); its API may have changed');
+    const hit = results[0];
     return hit ? { present: true, id: String(hit.id) } : { present: false };
   },
 };

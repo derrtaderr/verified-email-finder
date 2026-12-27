@@ -41,7 +41,7 @@ export function isSingleAddress(email) {
   const [local, domain] = parts;
   if (!LOCAL.test(local) || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
   const labels = domain.split('.');
-  return labels.length >= 2 && labels.every((l) => LABEL.test(l)) && /^[a-z]{2,63}$/i.test(labels[labels.length - 1]);
+  return labels.length >= 2 && labels.every((l) => LABEL.test(l)) && /^([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i.test(labels[labels.length - 1]);
 }
 const answerOutcome = (email, companyDomain) => (!email ? 'miss'
   : !isSingleAddress(email) ? 'malformed-address'
@@ -51,9 +51,10 @@ const answerOutcome = (email, companyDomain) => (!email ? 'miss'
 export const hasEmail = (cell) => String(cell ?? '').includes('@');
 
 // A lookup is paid for, so the name must be a name and the domain a domain.
-const PLACEHOLDER = /^(#?n\/a|n\.a\.?|null|none|tbd|unknown|undefined)$/i;
-const isName = (v) => /\p{L}/u.test(String(v ?? '')) && !PLACEHOLDER.test(String(v).trim());
-const isDomain = (v) => /^[^\s.,;@]+(\.[^\s.,;@]+)*\.\p{L}[\p{L}\p{N}-]*$/u.test(normalizeDomain(v));
+const PLACEHOLDER = /^(#?n\/a|n\.a\.?|tbd|unknown|undefined)$/i;
+const EXPORTED_BLANK = /^(null|NULL|none|NONE)$/; // Null and None, capitalized, are real surnames
+const isName = (v) => /\p{L}/u.test(String(v ?? '')) && !PLACEHOLDER.test(String(v).trim()) && !EXPORTED_BLANK.test(String(v).trim());
+const isDomain = (v) => !PLACEHOLDER.test(String(v ?? '').trim()) && /^[^\s.,;@]+(\.[^\s.,;@]+)*\.\p{L}[\p{L}\p{N}-]*$/u.test(normalizeDomain(v));
 export const hasInputs = (p) => isName(p.first_name) && isName(p.last_name) && isDomain(p.domain);
 
 export async function runWaterfall({ rows, finders, verifier, crm = null, cache = null, maxCost, dryRun = false, mode = 'live', refind = false, onStart, onAttempt, shouldStop = () => false }) {
@@ -171,6 +172,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         hit = await crm.lookup(person);
       } catch (e) {
         record({ row: n, adapter: crm.name, kind: 'crm', outcome: 'error', error: String(e.message ?? e) });
+        if (shouldStop()) { ledger.run.interrupted = true; unresolved.push({ ...row, reason: 'interrupted' }); continue; }
         const why = struck(crm.name, e);
         if (why) halt(n, crm.name, 'crm', why);
         unresolved.push({ ...row, reason: 'crm-unavailable' });
@@ -223,6 +225,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
           found = await f.find(person);
         } catch (e) {
           record({ row: n, adapter: f.name, kind: 'finder', outcome: 'error', error: String(e.message ?? e) });
+          if (shouldStop()) { ledger.run.interrupted = true; break; }
           const why = struck(f.name, e);
           if (why) {
             dropped.add(f.name);
@@ -269,6 +272,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         } catch (e) {
           status = 'error';
           vErr = String(e.message ?? e);
+          if (shouldStop()) ledger.run.interrupted = true;
           verifierErrors++;
           vWhy = struck(verifier.name, e) ?? (verifierErrors >= VERIFIER_LIMIT ? `${VERIFIER_LIMIT} consecutive errors (${vErr})` : null);
         }

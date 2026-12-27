@@ -14,20 +14,20 @@
     "capped": false,
     "dropped": [],
     "halted": null,
-    "startedAt": "2026-12-27T01:10:46.298Z"
+    "startedAt": "2026-12-27T01:18:13.006Z"
   },
   "totals": {
-    "rows": 2,
+    "rows": 1,
     "suppressed": 0,
     "enriched": 0,
-    "unresolved": 2,
+    "unresolved": 1,
     "alreadyHadEmail": 0,
     "spent": 0,
     "wasted": 0,
     "cacheHits": 0,
     "errors": 0,
     "spentAllRuns": 0,
-    "runsInOutDir": 2
+    "runsInOutDir": 3
   },
   "byAdapter": {},
   "attempts": [

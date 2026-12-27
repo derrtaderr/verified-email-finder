@@ -27,6 +27,7 @@ test('hubspot: an unknown shape is an error, so nobody is bought on it', async (
   const r = await runWaterfall({ rows: [P], finders: [f], verifier: verifier('v', 0.001, {}), crm: bound('hubspot', '<html>'), maxCost: 1 });
   assert.equal(f.calls.length, 0);
   assert.equal(r.unresolved[0].reason, 'crm-unavailable');
+  await assert.rejects(bound('hubspot', { results: null }).lookup(P), /unexpected answer/);
 });
 
 test('an unknown shape is not cached, so a later run asks again', async () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { symlinkSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,4 +30,13 @@ test('--refind on already-had-email.csv in the same folder never deletes that li
   assert.ok(existsSync(join(d, 'out/already-had-email.csv')));
   await execute(prepare(opts(d, 'out/already-had-email.csv', { refind: true }), {}));
   assert.match(readFileSync(join(d, 'out/already-had-email.csv'), 'utf8'), /ada\.old@acme\.example/);
+});
+
+test('the same list reached through a linked folder is not deleted either', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'vef-keep-'));
+  writeFileSync(join(d, 'in.csv'), 'first_name,last_name,domain,email\nAda,Quill,acme.example,ada.old@acme.example\n');
+  await execute(prepare(opts(d, 'in.csv'), {}));
+  symlinkSync(join(d, 'out'), join(d, 'link'));
+  await execute(prepare(opts(d, 'link/already-had-email.csv', { refind: true }), {}));
+  assert.ok(existsSync(join(d, 'out/already-had-email.csv')));
 });

@@ -31,3 +31,18 @@ test('a stop during a speed-limit wait ends the wait and does not ask again', as
   assert.equal(calls, 1);
   assert.ok(Date.now() - started < 5_000);
 });
+
+test('a stop during the last person counts as interrupted, for a finder, the verifier and the CRM', async () => {
+  const mail = { 'Ada Quill': 'ada@acme.example' };
+  for (const who of ['finder', 'verifier', 'crm']) {
+    let stopped = false;
+    const refused = async () => { stopped = true; throw Object.assign(new Error('refused'), { status: 429 }); };
+    const f = finder('f', 0.01, mail); const v = verifier('v', 0.001, {});
+    const crm = { name: 'c', kind: 'crm', lookup: who === 'crm' ? refused : async () => ({ present: false }) };
+    if (who === 'finder') f.find = refused;
+    if (who === 'verifier') v.verify = refused;
+    const r = await runWaterfall({ rows: [person('Ada', 'Quill')], finders: [f], verifier: v, crm, maxCost: 1, shouldStop: () => stopped });
+    assert.equal(r.ledger.run.interrupted, true, who);
+    assert.equal(r.unresolved[0].reason, 'interrupted', who);
+  }
+});
