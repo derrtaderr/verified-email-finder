@@ -1,6 +1,6 @@
-import { httpError, ok } from './http.js';
+import { httpError, field, ok } from './http.js';
 
-// Built against LeadMagic's documented email-finder endpoint; verified only on recorded fixtures.
+// Built against LeadMagic's email-finder endpoint and checked on a live account (2026-12-26).
 export default {
   name: 'leadmagic', kind: 'finder', envKey: 'LEADMAGIC_API_KEY', price: 0.01, billsOn: 'hit',
   async find(p, { key, transport }) {
@@ -10,6 +10,6 @@ export default {
       body: { first_name: p.first_name, last_name: p.last_name, domain: p.domain },
     });
     if (!ok(res)) throw httpError('leadmagic', res);
-    return { email: res.body?.email || null };
+    return { email: field('leadmagic', res.body, 'email') || null };
   },
 };

@@ -1,4 +1,4 @@
-import { httpError, ok } from './http.js';
+import { httpError, field, ok } from './http.js';
 
 export default {
   name: 'hunter', kind: 'finder', envKey: 'HUNTER_API_KEY', price: 0.03, billsOn: 'hit',
@@ -8,6 +8,6 @@ export default {
     // Hunter's 429 means the plan's credits are used up (its speed limit is a 403).
     if (res.status === 429) throw httpError('hunter', { ...res, status: 402 });
     if (!ok(res)) throw httpError('hunter', res);
-    return { email: res.body?.data?.email || null };
+    return { email: field('hunter', res.body?.data, 'email') || null };
   },
 };

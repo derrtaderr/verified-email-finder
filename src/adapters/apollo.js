@@ -1,4 +1,4 @@
-import { httpError, ok } from './http.js';
+import { httpError, field, ok } from './http.js';
 
 // Apollo returns a placeholder address for locked emails; that is a miss, never a claim.
 const LOCKED = /^email_not_unlocked@/i;
@@ -12,7 +12,8 @@ export default {
       body: { first_name: p.first_name, last_name: p.last_name, domain: p.domain },
     });
     if (!ok(res)) throw httpError('apollo', res);
-    const email = res.body?.person?.email || null;
+    const person = field('apollo', res.body, 'person');
+    const email = person ? field('apollo', person, 'email') || null : null;
     return { email: email && !LOCKED.test(email) ? email : null };
   },
 };

@@ -1,4 +1,4 @@
-import { httpError, ok } from './http.js';
+import { httpError, field, ok } from './http.js';
 
 const eq = (propertyName, value) => ({ propertyName, operator: 'EQ', value });
 
@@ -17,7 +17,7 @@ export default {
       body: { filterGroups, properties: ['email'], limit: 1 },
     });
     if (!ok(res)) throw httpError('hubspot', res);
-    const hit = res.body?.results?.[0];
+    const hit = field('hubspot', res.body, 'results')?.[0];
     return hit ? { present: true, id: String(hit.id) } : { present: false };
   },
 };
