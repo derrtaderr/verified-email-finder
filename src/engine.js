@@ -111,10 +111,10 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
   const AUTH_LIMIT = 3;
   const strikes = {};
   const dropped = new Set();
-  const isAuth = (e) => e?.status === 401 || e?.status === 403;
+  const isAuth = (e) => [401, 402, 403].includes(e?.status); // 402: no credits left
   const struck = (name, e) => {
     strikes[name] = isAuth(e) ? (strikes[name] ?? 0) + 1 : 0;
-    return strikes[name] >= AUTH_LIMIT ? `${AUTH_LIMIT} consecutive auth failures (HTTP ${e.status})` : null;
+    return strikes[name] >= AUTH_LIMIT ? e.status === 402 ? 'out of credits' : `${AUTH_LIMIT} consecutive auth failures (HTTP ${e.status})` : null;
   };
   // Every address needs a verdict, so a verifier failing for any reason stops the buying.
   const VERIFIER_LIMIT = 3;

@@ -10,6 +10,7 @@ export default {
     if (!ok(res)) throw httpError('millionverifier', res);
     // A wrong key comes back as HTTP 200 with an error field, so it is named as the auth failure it is.
     if (/api ?key/i.test(res.body?.error ?? '')) throw httpError('millionverifier', { status: 401, body: res.body });
+    if (/insufficient credits/i.test(res.body?.error ?? '')) throw httpError('millionverifier', { status: 402, body: res.body });
     if (res.body?.error) throw new Error(`millionverifier: ${res.body.error}`);
     const status = MAP[res.body?.result];
     // "error" or anything unrecognised is an outage: thrown, so it is never cached as a verdict.

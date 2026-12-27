@@ -183,9 +183,10 @@ export function prepare(opts, env = process.env) {
 }
 
 // What to do about a halt: a refused key is fixed, an outage is waited out.
-export const haltAdvice = (halted) => (/auth failures/.test(halted)
-  ? `check ${ADAPTERS[halted.split(':')[0]]?.envKey ?? 'its key'}`
+export const adviceFor = (name, reason) => (/out of credits/.test(reason) ? `add credits to your ${name} account`
+  : /auth failures/.test(reason) ? `check ${ADAPTERS[name]?.envKey ?? 'its key'}`
   : 're-run later; every answer already bought is in the cache');
+export const haltAdvice = (halted) => adviceFor(halted.split(':')[0], halted);
 
 const money = (n) => `$${n.toFixed(4)}`;
 
@@ -217,8 +218,7 @@ export function summarize(p, result, paths) {
   for (const [name, s] of Object.entries(result.ledger.byAdapter)) {
     lines.push(`    ${name.padEnd(16)}${String(s.calls).padStart(3)} calls  ${money(s.spent)} spent  ${money(s.wasted)} wasted  ${s.errors} outages`);
   }
-  const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
-  for (const d of result.ledger.run.dropped ?? []) lines.push(`  DROPPED ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
+  for (const d of result.ledger.run.dropped ?? []) lines.push(`  DROPPED ${d.adapter}: ${d.reason}; ${adviceFor(d.adapter, d.reason)}`);
   if (result.ledger.run.halted) lines.push(`  HALTED ${result.ledger.run.halted}; no further calls were made; ${haltAdvice(result.ledger.run.halted)}`);
   if (p.dryRun) lines.push('  note: a dry run does not test finder or verifier keys');
   const pr = result.ledger.projection;

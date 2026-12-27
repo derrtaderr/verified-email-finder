@@ -1,14 +1,12 @@
 // Minimal MCP server (stdio, newline-delimited JSON-RPC 2.0). Same engine, same refusals.
 import { existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute, sep } from 'node:path';
-import { prepare, execute, haltAdvice, Refusal } from './run.js';
-import { ADAPTERS } from './adapters/index.js';
+import { prepare, execute, adviceFor, haltAdvice, Refusal } from './run.js';
 
 // Every state the CLI prints as a warning, DROPPED, HALTED, interrupted or (suppression off), as a
 // list an agent can read. Empty only when the run had none of them.
 export function degradedStates(result, warnings) {
   const run = result.ledger.run;
-  const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
   const count = (reason) => result.unresolved.filter((r) => r.reason === reason).length;
   const out = [];
   const errors = result.ledger.totals.errors;
@@ -17,7 +15,7 @@ export function degradedStates(result, warnings) {
     out.push(`outages ${errors}: ${by}; outages are never cached, re-run later to retry them`);
   }
   if (run.capped) out.push('capped: the ceiling refused a paid call and the run made no further paid calls');
-  for (const d of run.dropped ?? []) out.push(`dropped ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
+  for (const d of run.dropped ?? []) out.push(`dropped ${d.adapter}: ${d.reason}; ${adviceFor(d.adapter, d.reason)}`);
   if (run.halted) out.push(`halted ${run.halted}; no further calls were made; ${haltAdvice(run.halted)}`);
   if (run.interrupted) out.push('interrupted: the run stopped early; re-run to continue');
   if (run.suppression === 'off') out.push('suppression off: no CRM check, people already in the CRM may have been bought');
