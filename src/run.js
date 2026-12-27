@@ -101,6 +101,7 @@ export function prepare(opts, env = process.env) {
   const chosen = [...finders, verifier, crm].filter(Boolean);
   if (!replay) {
     const missing = chosen.filter((d) => !env[d.envKey]).map((d) => `${d.envKey} (for ${d.name})`);
+    for (const d of chosen) if (/\s/.test(env[d.envKey] ?? '')) problems.push(`${d.envKey} holds a space or a line break; paste it again`);
     if (missing.length) problems.push(`missing key(s), nothing was spent: ${missing.join(', ')}`);
   }
 
