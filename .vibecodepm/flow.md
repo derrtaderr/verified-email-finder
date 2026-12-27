@@ -17,8 +17,8 @@ status: current
 2. Runs with `--dry-run`. Sees rows skipped in the CRM, rows that would need spend, the projected best and worst spend, and whether the ceiling binds. Nothing bought, cache untouched.
 3. Runs the same command without `--dry-run` and with `--max-cost`.
 4. Opens `enriched.csv` (only verifier-valid addresses, original columns kept): the address in the mapped email column (`email`, or a Clay `Email` / `Work Email`; `email` is added if there is none), plus `email_source, email_verifier, email_status`.
-5. Reads `skipped-in-crm.csv` (with `crm_id`) and `unresolved.csv` (with `reason`).
-6. Reads `ledger.json` `totals.wasted` and `byAdapter` to see which provider's answers were thrown away.
+5. Reads `skipped-in-crm.csv` (with `crm_id`), `already-had-email.csv` (unchanged rows, when there are any) and `unresolved.csv` (with `reason`).
+6. Reads `ledger.json` (each call as it happened is in `ledger.attempts.jsonl`) `totals.wasted` and `byAdapter` to see which provider's answers were thrown away.
 7. Re-runs later on an overlapping list. Cached people cost $0 (cache hits counted in the summary).
 
 ## Every refusal state (exit 2, nothing spent, message on stderr starting `refused:`)
@@ -73,6 +73,9 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | Every finder errored (or was dropped) on a row | row unresolved, reason `finders-unavailable`; summary `finders unavailable N (every finder errored; ... re-run later to retry them)` |
 | Address off the company domain | finder line `domain-mismatch`, counted wasted, next provider tried |
 | 3 consecutive 401/403 from a finder | ledger `dropped` line, `run.dropped`, summary `DROPPED <name> ...; check <KEY>` |
+| 3 consecutive errors of any kind from the verifier | ledger `halted` line, `run.halted`, summary `HALTED ...; re-run later`; later rows reason `halted` |
+| A column naming somebody else holds addresses (`Owner Email`) | stderr `warning: not reading Owner Email as the lead's email`; the lead is looked up |
+| A filled column of the user's shares a name with ours (`Reason`) | stderr `warning: your Reason column is kept; ours is written as new_reason` |
 | 3 consecutive 401/403 from the verifier or CRM | ledger `halted` line, `run.halted`, summary `HALTED ...`; later rows reason `halted` |
 | Ctrl-C | in-flight call finishes; outputs and `ledger.json` written with `run.interrupted`; stderr `interrupted: saved N attempts ($X spent) ...`; exit 130; later rows reason `interrupted` |
 | Crash mid-run | `ledger.json` written with `run.crashed`; cache and `ledger.attempts.jsonl` hold every paid attempt; the locks are released; exit 1 (over MCP the next call on that cache runs) |
@@ -82,7 +85,7 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | Two columns match one input (`First Name` and `first_name`) | stderr `warning: first_name matches more than one column: using "..." (column N); ignoring ...` |
 | CSV has an email column | summary (and dry run) `email column <name>` |
 | Unreadable cache lines | stderr `warning: cache ... had N unreadable line(s); skipped them`; run continues |
-| Row already has an email (the cell contains `@`) | ledger `skipped` line, reason `already-has-email`; summary `already had an email N`; `--refind` overrides |
+| Row already has an email (the cell contains `@`) | ledger `skipped` line, reason `already-has-email`; the row goes to `already-had-email.csv`; summary `already had an email N`; `--refind` overrides |
 | Email cell holds a placeholder (`N/A`, `-`, `null`, no `@`) | treated as blank; the row is enriched |
 | Finder answer not one valid address | finder line `malformed-address`, counted wasted, next provider tried |
 | More than one run kept in `--out` | summary `spent across N runs in this out dir $X; the ceiling is per run` |

@@ -1,22 +1,33 @@
 # verified-email-finder
 
-Enrich a list on your own provider keys. Cheapest provider first, only verified addresses written,
-nobody bought twice, nobody bought who is already in your CRM, and a hard cap on spend. Every
-attempt lands in a ledger, including the money spent on answers that were thrown away.
+You have a list of people and no emails. Run this on it and you get a verified email for each person
+it can find, using your own accounts with the email providers.
 
-Zero dependencies. Node 20 or newer. Runs on your machine with your keys. Nothing is hosted and
-nothing phones home.
+It asks the cheapest provider first and moves to the next only when it has to. A separate verifier
+checks every address, and only the ones it calls valid are written. People already in your HubSpot
+are skipped before you pay for them, and the run stops at the spending limit you set.
+
+It has no dependencies, needs Node 20 or newer, and runs on your machine with your keys. Nothing is
+hosted and nothing phones home.
 
 ```
 verified-email-finder enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
   --verify millionverifier --crm hubspot --max-cost 20
 ```
 
-Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json` and
-`ledger.attempts.jsonl`. Every column of your CSV passes through unchanged. The tool writes only
+| File | Who is in it |
+|---|---|
+| `enriched.csv` | People with a newly found, verified email |
+| `already-had-email.csv` | People who came in with an email, unchanged (written when there are any) |
+| `skipped-in-crm.csv` | People already in your CRM |
+| `unresolved.csv` | Everyone else, with the reason |
+| `ledger.json`, `ledger.attempts.jsonl` | Every call and what it cost, including money spent on answers that were thrown away |
+
+Every column of your CSV passes through unchanged. The tool writes only
 your email column (`email`, or the export's `Email`, `Work Email` and the like; `email` is added if
 there is none), `email_source`, `email_verifier` and `email_status` (and `crm_id`, `reason` in the
-side files).
+side files). If you already have a filled column with one of those names, yours is kept and ours is
+written as `new_email_status`, `new_reason` and so on.
 
 ## Who this is for, and who it is not for
 
@@ -88,7 +99,8 @@ A test checks that both blocks above are exactly what the commands print, so the
    with `--verify`. Only `valid` is written to `enriched.csv`. Catch-all, risky, unknown, invalid
    and a verifier outage all keep it out, and the next provider is tried. An outage is not a
    verdict: if the verifier errored, the row reads `verifier-unavailable` (re-run later; the
-   provider's answer is cached) and the answer is not counted as wasted. `--verify` is required.
+   provider's answer is cached), the answer is not counted as wasted, and no other provider is
+   bought for that row, because its answer could not be verified either. `--verify` is required.
 2. **The address must be one valid address on the company's domain.** An answer that is not exactly
    one syntactically valid address (`a@x.com, b@acme.com`, `x@evil.com@acme.com`) is rejected as
    `malformed-address`. An address whose domain is not the row's
@@ -106,7 +118,7 @@ A test checks that both blocks above are exactly what the commands print, so the
    rather than give up on the person. One run writes a cache at a time: a second run on
    the same cache refuses at start, naming the pid that holds it (a lock left by a killed run is
    detected and removed). A row whose email cell already holds an address (anything with an `@`)
-   is skipped (`already-has-email`) unless you pass `--refind`. Placeholders such as `N/A`, `-` or
+   is not bought again and goes to `already-had-email.csv` unless you pass `--refind`. Placeholders such as `N/A`, `-` or
    `null` are not addresses, so those rows are enriched like blank ones.
 5. **The ceiling refuses before it is crossed.** `--max-cost 20` means a call is refused if what has
    been spent plus that call's price would pass $20. The refusal is a ledger line, and the run makes
@@ -120,7 +132,8 @@ A test checks that both blocks above are exactly what the commands print, so the
    `ledger.attempts.jsonl` is kept as `ledger.attempts.<started>.jsonl`, never truncated.
 7. **A bad key stops itself.** Three consecutive 401/403 answers from a provider drop it for the rest
    of the run (`DROPPED` in the summary). From the verifier or the CRM they halt the run (`HALTED`),
-   because nothing can be accepted or suppressed without them. A dry run does not test keys.
+   because nothing can be accepted or suppressed without them. Three verifier errors in a row of any
+   kind halt it too, so an outage never buys a list of addresses nobody checked. A dry run does not test keys.
 
 Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
 missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
@@ -158,15 +171,17 @@ and every name it accepts. Other columns pass through. If a row has an email col
 uses it, and the found address is written into that same column. The summary names the column it
 read as email. If another column also holds addresses (a filled `Work Email` beside a blank
 `Email`, or a `Contact Email`), an address in any of them counts as existing, so that person is not
-bought again, and a warning names the columns (`--refind` looks again). Two columns for one input,
+bought again, and a warning names the columns (`--refind` looks again). A column that names somebody
+else (`Owner Email`, `Manager Email`, `SDR Email`) is never read as the lead's address, and a warning
+says so. Two columns for one input,
 such as `First Name` and `first_name`, get a warning naming the one used.
 
 Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
 
-**Honest status of the adapters.** Each adapter was written against the provider's documented API
-and is tested only against recorded, synthetic responses in that shape. None has been run against
-a live account by this repo yet. Run your first real list small (`--max-cost 1`) and read
-`ledger.json`. An adapter whose provider changed its API shows up as outage lines with the HTTP
+**What has been run on a real account.** HubSpot and Apollo (2026-12-26). LeadMagic, Prospeo, Hunter
+and MillionVerifier have been checked live only for how they answer a wrong key; their successful
+answers come from recorded responses in the documented shape. Run your first real list small
+(`--max-cost 1`) and read `ledger.json`. An adapter whose provider changed its API shows up as outage lines with the HTTP
 status, never as silent misses. If you are willing, file a
 [ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run totals (never rows or
 addresses), which is how the adapters and default prices get corrected.

@@ -111,7 +111,8 @@ list, earlier aliases winning (`src/columns.js`): `first_name` also accepts `Fir
 `website_url`; `email` also `Email Address`, `Work Email`, `Business Email`. A missing required
 column refuses, listing the columns found and the names each missing column accepts.
 When two columns match one input the earlier alias, then the leftmost, is used and a warning names
-the one used and the ones ignored. Any other column whose header contains `email` and that holds an
+the one used and the ones ignored. A header naming somebody else (`Owner Email`, `Manager Email`, `SDR Email`) is never read as the lead's
+address, and a warning says so. Any other column whose header contains `email` and that holds an
 `@` in some cell (`Work Email` beside `Email`, `Contact Email`) is also read: an address in any of
 them counts as existing (`already-has-email`, `--refind` overrides), a warning names them, and the
 summary and dry run print `email column <used>; also holding addresses: <others>`. A row with no `first_name`+`last_name`+`domain` is unresolved with reason `missing-input`.
@@ -140,7 +141,11 @@ cache key and this check; output files keep the user's value.
 
 Auth rule: three consecutive 401/403 failures from one adapter drop a finder for the rest of the run
 (`dropped` line, `run.dropped`, summary `DROPPED`), or halt the run if it is the verifier or the CRM
-(`halted` line, `run.halted`, summary `HALTED`, later rows reason `halted`).
+(`halted` line, `run.halted`, summary `HALTED`, later rows reason `halted`). Prospeo reports a wrong key
+as HTTP 400 and MillionVerifier as HTTP 200 with an error field; both adapters raise it as a 401.
+
+Outage rule: a verifier error ends the row's ladder (no further finder is bought for it), and three
+consecutive verifier errors of any kind halt the run.
 
 ## 7. Cache and suppression
 
@@ -180,8 +185,8 @@ never that a live run's half-written journal is a foreign file to overwrite). A 
 start naming the holder, so it can never rotate a live run's attempts journal or overwrite its
 `enriched.csv`. Runs one after another on one `--out` are unchanged.
 
-Rows whose `email` cell holds an address (contains `@`) are skipped (`already-has-email`, no CRM
-call, no spend) unless `--refind` (MCP `refind: true`). A cell without `@` (`N/A`, `-`, `null`,
+Rows whose `email` cell holds an address (contains `@`) are skipped (ledger reason `already-has-email`,
+no CRM call, no spend) and written unchanged to `already-had-email.csv`, unless `--refind` (MCP `refind: true`). A cell without `@` (`N/A`, `-`, `null`,
 `TBD`, blank) is a placeholder: the row is enriched, and the CRM is not asked about the placeholder.
 
 Suppression: before any finder runs for a row, `crm.lookup(person)` (first+last+email-domain, ORed
@@ -231,7 +236,7 @@ Outcomes: crm `present|absent|error|halted`; finder
 (adapter `-`, kind `row`, with `reason`). Money is rounded to 6 decimals. `run.finders` is the
 ladder in the order it ran (sorted by price).
 
-`unresolved.csv` reasons: `already-has-email`, `missing-input`, `crm-unavailable`, `no-verified-address`,
+`unresolved.csv` reasons: `missing-input`, `crm-unavailable`, `no-verified-address`,
 `finders-unavailable` (no finder gave an answer for the row: each errored or was dropped; nothing was
 bought; the summary prints `finders unavailable N` with the advice to re-run later),
 `verifier-unavailable` (the verifier errored on an address, so it was never judged; the finder
@@ -251,7 +256,8 @@ and the CLI exits 130 with a line saying what was saved.
 Output files: the user's header and cells pass through verbatim. Only the tool's columns are
 written: `email`, `email_source`, `email_verifier`, `email_status` in `enriched.csv` (the mapped email
 column, such as `Email` or `Work Email`, is replaced in place), `crm_id` and `reason` in the
-side files. Before the first paid call `--out` and the cache location must be writable, and
+side files. A user column with one of our names that holds anything is kept, and ours is written as
+`new_<name>` with a warning. Before the first paid call `--out` and the cache location must be writable, and
 `--out` may hold the output file names only if its `ledger.json` carries the `verified-email-finder: "ledger"`
 marker, else `--overwrite` is required.
 
