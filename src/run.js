@@ -1,4 +1,5 @@
 // Shared by the CLI and the MCP server: validate everything at start, then run and write files.
+import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, appendFileSync, realpathSync, renameSync, mkdirSync, existsSync, statSync, unlinkSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { parseCsvTable, toCsvArrays } from './csv.js';
@@ -38,9 +39,11 @@ export function validPrices(raw, problems) {
 export const OUT_LOCK = '.verified-email-finder-out.lock';
 export const OUTPUTS = ['enriched.csv', 'skipped-in-crm.csv', 'already-had-email.csv', 'unresolved.csv', 'ledger.json', 'ledger.attempts.jsonl'];
 
+// Temporary files get a name that cannot be guessed and are created new, so a link planted in the
+// folder is never written through.
 function probe(dir) {
-  const f = join(dir, `.verified-email-finder-probe-${process.pid}`);
-  try { mkdirSync(dir, { recursive: true }); writeFileSync(f, ''); unlinkSync(f); return true; } catch { return false; }
+  const f = join(dir, `.verified-email-finder-probe-${randomUUID()}`);
+  try { mkdirSync(dir, { recursive: true }); writeFileSync(f, '', { flag: 'wx' }); unlinkSync(f); return true; } catch { return false; }
 }
 const isOurLedger = (path) => { try { return JSON.parse(readFileSync(path, 'utf8'))?.['verified-email-finder'] === 'ledger'; } catch { return false; } };
 const journalHeader = (path) => { try { return JSON.parse(readFileSync(path, 'utf8').split('\n', 1)[0]); } catch { return null; } };
@@ -261,7 +264,7 @@ function table(p, results, added) {
   return toCsvArrays([header, ...out]);
 }
 
-const atomic = (path, text) => { const t = `${path}.${process.pid}.tmp`; writeFileSync(t, text); renameSync(t, path); };
+const atomic = (path, text) => { const t = `${path}.${randomUUID()}.tmp`; writeFileSync(t, text, { flag: 'wx' }); renameSync(t, path); };
 export const ATTEMPTS_MARKER = { 'verified-email-finder': 'attempts', version: 1 };
 
 // Spend recorded nowhere else: sum every kept attempts journal of ours in this out dir.
@@ -281,7 +284,7 @@ function spendAcrossRuns(dir) {
 
 function rotatedName(dir, journalPath) {
   const h = journalHeader(journalPath);
-  const when = h?.['verified-email-finder'] === 'attempts' && h.startedAt ? h.startedAt : statSync(journalPath).mtime.toISOString();
+  const when = h?.['verified-email-finder'] === 'attempts' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(h.startedAt) ? h.startedAt : statSync(journalPath).mtime.toISOString();
   const stamp = when.replace(/[:.]/g, '-');
   let name = join(dir, `ledger.attempts.${stamp}.jsonl`);
   for (let i = 2; existsSync(name); i++) name = join(dir, `ledger.attempts.${stamp}-${i}.jsonl`);
