@@ -46,7 +46,7 @@ npm run demo
 ```
 
 The demo replays recorded responses for ten synthetic people (every domain is under the reserved
-`.example` TLD, so nobody real is in it). It shows every behaviour at once. One person is already
+`.example` TLD, so every person in it is made up). It shows every behaviour at once. One person is already
 in the CRM and costs nothing. One provider guesses an address the verifier calls catch-all, so it
 is thrown away and the next provider is tried. One provider is down and the outage is a ledger
 line. A duplicate row is served from the cache. A run of misses ends in an address the verifier
@@ -95,7 +95,7 @@ A test checks that both blocks above are exactly what the commands print, so the
 
 ## The rules
 
-1. **A provider's address is a claim, not an answer.** Every address goes to the verifier you name
+1. **Every address is checked before it is written.** Every address goes to the verifier you name
    with `--verify`. Only `valid` is written to `enriched.csv`. Catch-all, risky, unknown, invalid
    and a verifier outage all keep it out, and the next provider is tried. An outage is not a
    verdict: if the verifier errored, the row reads `verifier-unavailable` (re-run later; the
@@ -133,7 +133,7 @@ A test checks that both blocks above are exactly what the commands print, so the
 7. **A bad key stops itself.** Three consecutive 401/403 answers from a provider drop it for the rest
    of the run (`DROPPED` in the summary). From the verifier or the CRM they halt the run (`HALTED`),
    because nothing can be accepted or suppressed without them. Three verifier errors in a row of any
-   kind halt it too, so an outage never buys a list of addresses nobody checked. A dry run does not test keys.
+   kind halt it too, so an outage never leaves you with a list of paid, unchecked addresses. A dry run does not test keys.
 
 Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
 missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
@@ -239,8 +239,8 @@ started in. Relative `path`, `outDir` and `cache` resolve inside the root, and a
 root and `cache` to `.verified-email-finder/cache.json` under it. Tool calls run one at a time, so two runs
 sharing a cache never buy the same answer twice.
 
-Enriching ten thousand rows burns no model tokens, because the verified-email-finder is a deterministic
-program, not an agent guessing.
+Enriching ten thousand rows burns no model tokens, because the verified-email-finder is a plain
+program and makes no model calls.
 
 ## How this compares
 
