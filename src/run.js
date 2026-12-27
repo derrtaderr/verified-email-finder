@@ -85,6 +85,7 @@ export function prepare(opts, env = process.env) {
   }
   const finders = finderNames.map((n) => pick(n, 'finder', problems)).filter(Boolean);
   const verifier = opts.verify ? pick(opts.verify, 'verifier', problems) : null;
+  if (opts.crm === '') problems.push('crm needs a value; leave it out to run without the CRM check');
   const crm = opts.crm ? pick(opts.crm, 'crm', problems) : null;
 
   let prices = {};

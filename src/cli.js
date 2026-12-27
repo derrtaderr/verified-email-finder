@@ -38,7 +38,11 @@ export function parseArgs(argv) {
     else if (a.startsWith('--')) {
       const k = a.slice(2);
       if (BOOLS[k]) opts[BOOLS[k]] = true;
-      else if (FLAGS[k]) opts[FLAGS[k]] = argv[++i] ?? '';
+      else if (FLAGS[k]) {
+        const v = argv[++i];
+        if (!v?.trim() || v.startsWith('--')) throw new Refusal(`${a} needs a value`);
+        opts[FLAGS[k]] = v;
+      }
       else throw new Refusal(`unknown flag ${a}`);
     } else opts._.push(a);
   }
