@@ -46,6 +46,10 @@ status: current
 | `--out` holds output files verified-email-finder did not write | `not written by verified-email-finder; pass --overwrite to replace` |
 | `--replay` dir missing | `does not exist` |
 | CSV lacks required columns (no accepted header variant either) | `missing column(s): first_name, last_name, domain`, then `columns found: ...` and `<column> accepts: ...` for each |
+| A row has filled cells past the last column | `line N has X cells but the header has Y` |
+| A quoted cell never closes | `the quote opened on line N is never closed` |
+| An option with no value (`--crm ""`) | `--crm needs a value` |
+| A key with a space or line break | `<KEY> holds a space or a line break; paste it again` |
 | CSV has a header only | `has no data rows` |
 | Cache file that is not a verified-email-finder cache (unrelated JSON, `null`, `[]`, empty) | `is not a verified-email-finder cache` |
 | Cache in use by another run (live lock) | `is in use by another verified-email-finder run (pid N, started ...); wait for it, or use a different --cache; if no verified-email-finder run is active (a pid can be reused after a reboot), delete <cache>.lock` |
@@ -73,6 +77,10 @@ the CLI prints also appears in the MCP result's `degraded` list (and warnings in
 | Every finder errored (or was dropped) on a row | row unresolved, reason `finders-unavailable`; summary `finders unavailable N (every finder errored; ... re-run later to retry them)` |
 | Address off the company domain | finder line `domain-mismatch`, counted wasted, next provider tried |
 | 3 consecutive 401/403 from a finder | ledger `dropped` line, `run.dropped`, summary `DROPPED <name> ...; check <KEY>` |
+| 3 refusals in a row because the account has no credits | as for a wrong key, with `out of credits; add credits to your <name> account` |
+| A provider's speed limit | stderr `waiting Ns for the <host> speed limit`; the run continues |
+| A provider's answer has an unknown shape | ledger line `error`, `unexpected answer`; never cached, never read as "not found" |
+| The run stops early and `--out` holds an earlier `enriched.csv` | the earlier file is kept as `enriched.<time>.csv`; the summary names it |
 | 3 consecutive errors of any kind from the verifier | ledger `halted` line, `run.halted`, summary `HALTED ...; re-run later`; later rows reason `halted` |
 | A column naming somebody else holds addresses (`Owner Email`) | stderr `warning: not reading Owner Email as the lead's email`; the lead is looked up |
 | A filled column of the user's shares a name with ours (`Reason`) | stderr `warning: your Reason column is kept; ours is written as new_reason` |

@@ -42,7 +42,8 @@ setup hour cost more than the markup you would save. Use the SaaS, and come back
 ```
 git clone https://github.com/derrtaderr/verified-email-finder && cd verified-email-finder
 npm test
-npm run demo
+npm run demo       # the whole run, on recorded answers
+npm run demo:dry   # the same list as a dry run
 ```
 
 The demo replays recorded responses for ten synthetic people (every domain is under the reserved
@@ -106,7 +107,7 @@ A test checks that both blocks above are exactly what the commands print, so the
    `domain` (or a subdomain of it, so `eu.acme.com` counts for `acme.com`) is rejected as
    `domain-mismatch` before it is verified, counted as wasted, and the next provider is tried.
    Domains are compared normalized, so `https://www.Acme.com/` and `acme.com` are the same company.
-3. **Suppression before spend.** With `--crm`, every row is checked against the CRM before any paid
+3. **Suppression before spend.** With `--crm`, every row that needs an email is checked against the CRM before any paid
    call, by name and company domain, and also by email when the row has one. A person who is already there goes to `skipped-in-crm.csv` and costs nothing. If the CRM
    check itself fails, the row is not enriched, because there is no proof the person is new.
 4. **Never buy the same answer twice.** Every paid answer (a provider's answer for a person, the
@@ -129,7 +130,8 @@ A test checks that both blocks above are exactly what the commands print, so the
    was saved; a second Ctrl-C leaves at once. A crash still writes `ledger.json` with `run.crashed`.
    Re-running the same command continues from the cache, and a previous run's
    `ledger.attempts.jsonl` is kept as `ledger.attempts.<started>.jsonl`, never truncated.
-7. **A bad key stops itself.** Three consecutive 401/403 answers from a provider drop it for the rest
+7. **A bad key or an empty account stops itself.** Three refusals in a row (a wrong key, or no credits
+   left) from a provider drop it for the rest
    of the run (`DROPPED` in the summary). From the verifier or the CRM they halt the run (`HALTED`),
    because nothing can be accepted or suppressed without them. Three verifier errors in a row of any
    kind halt it too, so an outage never leaves you with a list of paid, unchecked addresses. A dry run does not test keys.
@@ -179,8 +181,9 @@ Start every real list with `--dry-run`, read the projection, then run it with a 
 **Checked on real accounts (2026-12-26).** Every provider in the table has been run live, including
 how it answers a wrong key. Start your first list small (`--max-cost 1`) and read `ledger.json`.
 Free accounts are slow, because their speed limits are low (LeadMagic's trial allows two lookups a
-minute). The run waits and says so. An adapter whose provider changed its API shows up as outage lines with the HTTP
-status, never as silent misses. If you are willing, file a
+minute). The run waits and says so (over MCP, in `waits`). An adapter whose provider changed its API shows up as outage lines with the HTTP
+status, never as silent misses. A call that
+times out is recorded as $0, though the provider may have charged for it. If you are willing, file a
 [ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run totals (never rows or
 addresses), which is how the adapters and default prices get corrected.
 
@@ -217,7 +220,7 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
 
 Two tools. `enrich_csv` runs the verified-email-finder, and `plan_enrichment` is the dry run. Both take
 `path`, `providers`, `verify`, and optionally `crm`, `maxCost`, `noCeiling`, `prices` (an object
-such as `{"hunter": 0.024}`), `fresh`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
+such as `{"hunter": 0.024}`), `fresh`, `refind`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
 and refusals apply: `enrich_csv` without `maxCost` refuses unless `noCeiling: true`.
 
 The result carries everything the CLI would have printed as a warning or a degraded state, so an
@@ -250,7 +253,6 @@ CRM suppression, and keeps an aggregate ledger.
 [enrichment-kit](https://github.com/masteranime/enrichment-kit) has more providers and a cache, but
 trusts each provider's own "verified" flag and has no cost ceiling or CRM suppression.
 [DeepTrace](https://github.com/shehraan/DeepTrace-CLI) explains every attempt, on mock providers.
-Both npm installs claimed by the first two returned 404 when checked.
 
 What this does that none of them do together is write only addresses an independent verifier
 called valid, suppress against the CRM before spending, refuse the call that would cross the

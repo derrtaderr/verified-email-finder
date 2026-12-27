@@ -24,7 +24,8 @@ Last Name, Company Domain, Website and Work Email are accepted as they are.
 
 Keys come from the environment: LEADMAGIC_API_KEY, HUNTER_API_KEY,
 APOLLO_API_KEY, MILLIONVERIFIER_API_KEY, HUBSPOT_ACCESS_TOKEN.
-Exit codes: 0 done, 2 refused at start (nothing spent), 1 crash.
+Exit codes: 0 done, 2 refused at start (nothing spent), 130 stopped with
+Ctrl-C (everything saved), 1 crash.
 `;
 
 const FLAGS = { providers: 'providers', verify: 'verify', crm: 'crm', 'max-cost': 'maxCost', out: 'out', cache: 'cache', prices: 'prices', replay: 'replay' };

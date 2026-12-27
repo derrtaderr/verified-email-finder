@@ -62,18 +62,7 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
 
 ## 4. Prior art, read 2026-10-05 via `gh`
 
-| | openenrich/openenrich (7 stars) | masteranime/enrichment-kit (40) | shehraan/DeepTrace-CLI (0) | this |
-|---|---|---|---|---|
-| Install | `npx openenrich` (npm 404 on 2026-10-05) | `npx enrichment-kit` (npm 404) | pip from source | clone, `node`, zero deps |
-| Own keys | yes, 2 paid adapters | yes, 5 (one is dead Proxycurl) | mock + Hunter | yes, 4 finders + verifier + CRM |
-| Unverified answer written to output | yes, best unverified result returned with `verified=false` | yes, `emailVerified` is a provider flag | n/a | **never**; only an independent verifier's `valid` writes a row |
-| Who verifies | the provider's own flag or local SMTP | the provider's own flag | n/a | a separate verifier adapter, every address |
-| CRM suppression before spend | no ("CRM sync" not built) | no | no | **yes**, and a failed CRM check blocks spend |
-| Cost ceiling | yes, skips a paid rung that would cross | no | no | yes, refuses and **stops paid calls**, refusal is a ledger line |
-| Missing key | provider "skipped silently" | provider omitted | n/a | **refusal at start**, every missing var named |
-| Outage | `if (!res) continue` (silent) | silent miss | logged to SQLite | ledger line with the error |
-| Ledger | aggregate per source | per-row cost | per-attempt SQLite | per-attempt JSON incl. wasted spend |
-| MCP | yes | no | no | yes |
+See the README, "How this compares" (read on 2026-10-05).
 
 Others: OpenProspector is a hosted web app; YALC wraps FullEnrich only; hubspot-dedupe-agent
 dedupes inside the CRM (it does not stop spend on people already there).
@@ -224,7 +213,7 @@ reason `crm-unavailable`. `--crm` is optional; without it the ledger records `su
            "verifier": "...", "crm": "...|null", "suppression": "on|off", "capped": false,
            "dropped": [{ "adapter": "...", "reason": "..." }], "halted": null,
            "interrupted": true, "crashed": "message", "startedAt": "ISO-8601" },
-  "totals": { "rows": 0, "suppressed": 0, "enriched": 0, "unresolved": 0,
+  "totals": { "rows": 0, "suppressed": 0, "enriched": 0, "unresolved": 0, "alreadyHadEmail": 0,
               "spent": 0, "wasted": 0, "cacheHits": 0, "errors": 0 },
   "byAdapter": { "<name>": { "calls": 0, "spent": 0, "hits": 0, "wasted": 0, "errors": 0 } },
   "attempts": [ { "row": 1, "adapter": "hunter", "kind": "finder", "outcome": "hit",
@@ -279,7 +268,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 
 `verified-email-finder-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
 - `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, overwrite?, outDir?, cache?, replay? }` ->
-  `{ complete, degraded[], warnings[], run: { capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
+  `{ complete, degraded[], warnings[], waits[], run: { capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
   `degraded` holds one line per state the CLI reports (outages with the count per adapter, capped,
   DROPPED, HALTED, interrupted, suppression off, `finders-unavailable`, `verifier-unavailable` and
   `crm-unavailable` rows, every warning); `complete` is true only when it is empty. A parity test
@@ -299,4 +288,4 @@ share a cache never buy the same answer twice.
 
 - `npm test` (`node --test`), zero runtime dependencies, zero dev dependencies.
 - `npm run demo` runs the keyless replay demo; a test checks the README's demo block against it.
-- Exit codes: 0 done, 2 refused at start, 1 unexpected crash.
+- Exit codes: 0 done, 2 refused at start, 130 stopped with Ctrl-C (everything saved), 1 unexpected crash.
