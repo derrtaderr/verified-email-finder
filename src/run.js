@@ -174,7 +174,7 @@ export function prepare(opts, env = process.env) {
     return {
       rows, header, records: table.records, emailColumn: at.email, emailInfo, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',
       finders: finders.map(bind), verifier: bind(verifier), crm: crm ? bind(crm) : null,
-      outDir,
+      outDir, csvPath,
       cachePath, cache, release,
     };
   } catch (e) {
@@ -202,6 +202,7 @@ export function summarize(p, result, paths) {
     lines.push(`  email column    ${ei.used ?? 'none'}${ei.also.length ? `; also holding addresses: ${ei.also.join(', ')} (an address in any of them counts as existing)` : ''}`);
   }
   lines.push(`  enriched        ${t.enriched}${paths.enriched ? `  -> ${paths.enriched}` : ''}`);
+  if (paths.previous) lines.push(`  stopped early; the previous enriched.csv is kept as ${paths.previous}`);
   lines.push(`  skipped in CRM  ${t.suppressed}${paths.skipped ? `  -> ${paths.skipped}` : ''}${result.ledger.run.crm ? '' : '  (suppression off)'}`);
   if (p.dryRun) {
     const dups = result.unresolved.filter((r) => r.reason === 'dry-run-duplicate').length;
@@ -315,10 +316,19 @@ async function executeHeld(p, { display = (x) => x, shouldStop } = {}) {
     paths.skipped = join(p.outDir, 'skipped-in-crm.csv');
     if (result.existing.length) paths.existing = join(p.outDir, 'already-had-email.csv');
     paths.unresolved = join(p.outDir, 'unresolved.csv');
+    // A run that stopped early knows less than the last one, so that one's results are kept.
+    if ((result.ledger.run.halted || result.ledger.run.interrupted) && existsSync(paths.enriched)) {
+      paths.previous = join(p.outDir, `enriched.${statSync(paths.enriched).mtime.toISOString().replace(/[:.]/g, '-')}.csv`);
+      renameSync(paths.enriched, paths.previous);
+    }
     atomic(paths.enriched, table(p, result.enriched, ['email', 'email_source', 'email_verifier', 'email_status']));
     atomic(paths.skipped, table(p, result.skipped, ['crm_id']));
     if (paths.existing) atomic(paths.existing, table(p, result.existing, []));
-    else rmSync(join(p.outDir, 'already-had-email.csv'), { force: true }); // never leave a previous run's
+    else {
+      // Never leave a previous run's list behind, unless it is the list this run was given.
+      const old = join(p.outDir, 'already-had-email.csv');
+      if (old !== p.csvPath) rmSync(old, { force: true });
+    }
     atomic(paths.unresolved, table(p, result.unresolved, ['reason']));
   }
   const all = spendAcrossRuns(p.outDir);
