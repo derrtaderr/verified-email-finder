@@ -48,6 +48,7 @@ status: current
 | CSV lacks required columns (no accepted header variant either) | `missing column(s): first_name, last_name, domain`, then `columns found: ...` and `<column> accepts: ...` for each |
 | A row has filled cells past the last column | `line N has X cells but the header has Y` |
 | A quoted cell never closes | `the quote opened on line N is never closed` |
+| A stray quote swallows rows until a later quote | `the quote opened on line N runs into line M` |
 | An option with no value (`--crm ""`) | `--crm needs a value` |
 | A key with a space or line break | `<KEY> holds a space or a line break; paste it again` |
 | CSV has a header only | `has no data rows` |

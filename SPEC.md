@@ -35,7 +35,8 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
    answers the verifier rejected.
 7. Dry run: no paid calls. Runs suppression and cache (both free) and projects best/worst spend for
    the remaining rows against the ceiling.
-8. Refusals at start (exit 2, nothing spent): unknown adapter name, missing key for any listed
+8. Refusals at start (exit 2, nothing spent): an unreadable list (an unclosed quote, a quote that swallows
+   rows, filled cells past the header), a key with a space or line break, an option with no value, unknown adapter name, missing key for any listed
    adapter (all missing keys named at once), no `--verify`, no `--max-cost` on a real run (unless
    `--no-ceiling`), a price that is not a finite number >= 0, unreadable CSV, rows lacking the
    inputs, an unwritable `--out` or cache location, a foreign cache file, a cache or an `--out` in
@@ -102,7 +103,7 @@ list, earlier aliases winning (`src/columns.js`): `first_name` also accepts `Fir
 `website_url`; `email` also `Email Address`, `Work Email`, `Business Email`. A missing required
 column refuses, listing the columns found and the names each missing column accepts.
 When two columns match one input the earlier alias, then the leftmost, is used and a warning names
-the one used and the ones ignored. A header naming somebody else (`Owner Email`, `Manager Email`, `SDR Email`) is never read as the lead's
+the one used and the ones ignored. A header naming somebody else or a shared inbox (`Owner Email`, `SDR Email`, `Company Email`) is never read as the lead's
 address, and a warning says so. Any other column whose header contains `email` and that holds an
 `@` in some cell (`Work Email` beside `Email`, `Contact Email`) is also read: an address in any of
 them counts as existing (`already-has-email`, `--refind` overrides), a warning names them, and the
@@ -267,7 +268,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 ## 11. MCP surface
 
 `verified-email-finder-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
-- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, overwrite?, outDir?, cache?, replay? }` ->
+- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, refind?, overwrite?, outDir?, cache?, replay? }` ->
   `{ complete, degraded[], warnings[], waits[], run: { capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
   `degraded` holds one line per state the CLI reports (outages with the count per adapter, capped,
   DROPPED, HALTED, interrupted, suppression off, `finders-unavailable`, `verifier-unavailable` and

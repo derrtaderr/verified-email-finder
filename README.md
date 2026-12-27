@@ -136,7 +136,9 @@ A test checks that both blocks above are exactly what the commands print, so the
    because nothing can be accepted or suppressed without them. Three verifier errors in a row of any
    kind halt it too, so an outage never leaves you with a list of paid, unchecked addresses. A dry run does not test keys.
 
-Refusals at start (exit code 2, nothing spent): a missing key for any adapter you listed (every
+Refusals at start (exit code 2, nothing spent): a list that cannot be read safely (a quote that never
+closes, or a row with more filled cells than the header), a key with a space in it, an option with no
+value, a missing key for any adapter you listed (every
 missing variable named at once), an unknown adapter, a price that is not a number, no `--verify`,
 no `--max-cost` on a real run, an `--out` or `--cache` location that is not writable, a cache file
 that is not a verified-email-finder cache, a cache already in use by another run, an `--out` directory another
@@ -172,7 +174,7 @@ uses it, and the found address is written into that same column. The summary nam
 read as email. If another column also holds addresses (a filled `Work Email` beside a blank
 `Email`, or a `Contact Email`), an address in any of them counts as existing, so that person is not
 bought again, and a warning names the columns (`--refind` looks again). A column that names somebody
-else (`Owner Email`, `Manager Email`, `SDR Email`) is never read as the lead's address, and a warning
+else or a shared inbox (`Owner Email`, `SDR Email`, `Company Email`) is never read as the lead's address, and a warning
 says so. Two columns for one input,
 such as `First Name` and `first_name`, get a warning naming the one used.
 
