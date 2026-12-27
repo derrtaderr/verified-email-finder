@@ -12,6 +12,7 @@ const withoutKey = (key, call) => async (input) => {
   try { return await call(input); } catch (e) {
     let message = String(e?.message ?? e);
     for (const k of [key, encodeURIComponent(key ?? '')]) if (k) message = message.replaceAll(k, '<key>');
+    message = message.slice(0, 300); // cut only once the key is out, or part of it could be left
     throw Object.assign(new Error(message), e?.status ? { status: e.status } : {});
   }
 };

@@ -1,7 +1,7 @@
 export function httpError(name, res) {
   const detail = typeof res.body === 'object' && res.body
     ? res.body.error_code || res.body.message || res.body.error || JSON.stringify(res.body)
-    : String(res.body).slice(0, 200);
+    : String(res.body);
   return Object.assign(new Error(`${name}: HTTP ${res.status} ${detail}`.trim()), { status: res.status });
 }
 // The field the answer must have. Without it the provider has changed its answer, which is an outage

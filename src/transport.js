@@ -32,6 +32,7 @@ export function liveTransport({ timeoutMs = 20000, fetch: send = fetch, sleep = 
         headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(timeoutMs),
+        redirect: 'manual', // following one would hand the key and the person to another host
       });
       const text = await res.text();
       const wait = !signal?.aborted && tries < MAX_WAITS && isSpeedLimit(res.status, text) ? waitMs(res.headers, tries, now()) : Infinity;
