@@ -135,7 +135,7 @@ export function createServer({ env = process.env, root, ...limits } = {}) {
       const degraded = degradedStates(result, warnings);
       const body = {
         complete: degraded.length === 0, degraded, warnings, waits,
-        run: { capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted },
+        run: { mode: r.mode, capped: r.capped, suppression: r.suppression, dropped: r.dropped, halted: r.halted, interrupted: !!r.interrupted },
         columns: { email: p.emailInfo?.used ?? null, alsoHoldingEmail: p.emailInfo?.also ?? [] },
         totals: result.ledger.totals, capped: r.capped, projection: result.ledger.projection, byAdapter: result.ledger.byAdapter, files: paths,
       };

@@ -37,7 +37,9 @@ function load(path) {
 
 const endsWithNewline = (path) => { const t = readFileSync(path, 'utf8'); return t.length === 0 || t.endsWith('\n'); };
 
-export function openCache(path, { fresh = false } = {}) {
+// Recorded answers are kept under their own names, so a real run never takes one as bought.
+export function openCache(path, { fresh = false, replay = false } = {}) {
+  const named = (k) => (replay ? `replay:${k}` : k);
   const exists = !!path && existsSync(path);
   if (exists && !isOurCache(path)) throw notOurs(path); // even with fresh: never overwrite a foreign file
   const loaded = exists ? load(path) : { data: {}, corrupt: 0 };
@@ -49,8 +51,9 @@ export function openCache(path, { fresh = false } = {}) {
   return {
     path,
     corruptLines: loaded.corrupt,
-    get: (k) => (Object.hasOwn(data, k) ? data[k] : undefined),
-    set(k, v) {
+    get: (k) => (Object.hasOwn(data, named(k)) ? data[named(k)] : undefined),
+    set(key, v) {
+      const k = named(key);
       data[k] = v;
       if (!path) return;
       if (!started) {

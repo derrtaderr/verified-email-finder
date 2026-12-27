@@ -163,7 +163,7 @@ export function prepare(opts, env = process.env) {
   let cache;
   try {
     checkWritable({ outDir, cachePath, dryRun: !!opts.dryRun, overwrite: !!opts.overwrite, flag });
-    try { cache = openCache(cachePath, { fresh: !!opts.fresh }); } catch (e) { throw new Refusal(e.message); }
+    try { cache = openCache(cachePath, { fresh: !!opts.fresh, replay: !!replay }); } catch (e) { throw new Refusal(e.message); }
     if (cache.corruptLines) opts.warn?.(`cache ${cachePath} had ${cache.corruptLines} unreadable line(s); skipped them`);
     if (!opts.dryRun) take(cachePath, {});
   } catch (e) {

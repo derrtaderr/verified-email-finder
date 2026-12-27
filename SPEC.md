@@ -269,7 +269,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 
 `verified-email-finder-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
 - `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, refind?, overwrite?, outDir?, cache?, replay? }` ->
-  `{ complete, degraded[], warnings[], waits[], run: { capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
+  `{ complete, degraded[], warnings[], waits[], run: { mode, capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
   `degraded` holds one line per state the CLI reports (outages with the count per adapter, capped,
   DROPPED, HALTED, interrupted, suppression off, `finders-unavailable`, `verifier-unavailable` and
   `crm-unavailable` rows, every warning); `complete` is true only when it is empty. A parity test

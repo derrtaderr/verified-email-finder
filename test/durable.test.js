@@ -39,7 +39,7 @@ test('a crash after N paid calls leaves those N in the cache, the attempts journ
   const lines = journal(d);
   const bought = paid(lines);
   assert.ok(bought.length >= 4, `journal holds the paid attempts (${bought.length})`);
-  const cache = openCache(join(d, 'cache.json'));
+  const cache = openCache(join(d, 'cache.json'), { replay: true });
   for (const l of bought.filter((x) => x.kind === 'verifier')) assert.ok(cache.get(lineKey(l)), `cached ${lineKey(l)}`);
   assert.ok(cache.get('finder:leadmagic:ada|quill|northwind.example'));
   const ledger = JSON.parse(readFileSync(join(d, 'out', 'ledger.json'), 'utf8'));
@@ -69,7 +69,7 @@ test('SIGKILL mid-run: every paid attempt in the journal is also in the cache', 
   await done;
   const bought = paid(journal(d));
   assert.ok(bought.length >= 3);
-  const cache = openCache(join(d, 'cache.json'));
+  const cache = openCache(join(d, 'cache.json'), { replay: true });
   for (const l of bought.filter((x) => x.kind === 'verifier')) assert.ok(cache.get(lineKey(l)), `cached ${lineKey(l)}`);
   const leads = parseCsv(readFileSync(join(root, 'examples/leads.csv'), 'utf8'));
   for (const l of bought.filter((x) => x.kind === 'finder')) {

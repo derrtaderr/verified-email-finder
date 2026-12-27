@@ -235,7 +235,7 @@ agent cannot report a partial run as done. `complete` is false whenever `degrade
 `degraded` has one line each for adapter outages, capped, a dropped provider, a halt, an interrupt,
 suppression off, `finders-unavailable`, `verifier-unavailable` and `crm-unavailable` rows, and every
 warning. `warnings` holds notices such as a removed stale lock, unreadable cache lines, no ceiling, a
-second column holding addresses, or two columns for one input. `run` has `capped`, `suppression`,
+second column holding addresses, or two columns for one input. `run` has `mode` (`live` or `replay`), `capped`, `suppression`,
 `dropped`, `halted` and `interrupted`; `columns` names the email column read and any other holding
 addresses; `totals`, `byAdapter`, `projection` and `files` follow. A crash is a JSON-RPC error, not
 a result (`ledger.json` still records `run.crashed`). The tool descriptions tell the agent all of
