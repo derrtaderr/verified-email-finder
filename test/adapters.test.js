@@ -16,10 +16,10 @@ test('registry: every adapter declares kind, envKey, price and billsOn', () => {
     assert.equal(typeof a.price, 'number', name);
     assert.ok(['hit', 'call'].includes(a.billsOn), name);
   }
-  assert.deepEqual(Object.keys(ADAPTERS).sort(), ['apollo', 'hubspot', 'hunter', 'leadmagic', 'millionverifier', 'prospeo']);
+  assert.deepEqual(Object.keys(ADAPTERS).sort(), ['apollo', 'hubspot', 'hunter', 'leadmagic', 'millionverifier']);
 });
 
-for (const name of ['leadmagic', 'prospeo', 'hunter', 'apollo']) {
+for (const name of ['leadmagic', 'hunter', 'apollo']) {
   test(`${name}: a hit returns the address, a not-found returns null, an outage throws`, async () => {
     const f = bind(name);
     assert.match((await f.find(P('Ada', 'Quill'))).email, /@acme\.example$/i);
@@ -31,10 +31,6 @@ for (const name of ['leadmagic', 'prospeo', 'hunter', 'apollo']) {
 
 test('apollo: the locked placeholder address is a miss, never a claim', async () => {
   assert.equal((await bind('apollo').find(P('Bo', 'Reed'))).email, null);
-});
-
-test('prospeo: an auth failure is an error, not a miss', async () => {
-  await assert.rejects(bind('prospeo').find(P('Cy', 'Vale')), /401|INVALID_API_KEY/);
 });
 
 test('millionverifier maps ok to valid and everything else to a rejecting status', async () => {

@@ -11,7 +11,7 @@ It has no dependencies, needs Node 20 or newer, and runs on your machine with yo
 hosted and nothing phones home.
 
 ```
-verified-email-finder enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
+verified-email-finder enrich leads.csv --providers leadmagic,hunter,apollo \
   --verify millionverifier --crm hubspot --max-cost 20
 ```
 
@@ -55,18 +55,17 @@ work (CRM suppression) carries on.
 
 <!-- demo:start -->
 ```text
-verified-email-finder replay: 10 rows, ceiling $0.1000 per run
-  ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
+verified-email-finder replay: 10 rows, ceiling $0.1100 per run
+  ladder          leadmagic > apollo > hunter, verified by millionverifier
   enriched        5  -> out/demo/enriched.csv
   skipped in CRM  2  -> out/demo/skipped-in-crm.csv
   unresolved      3  -> out/demo/unresolved.csv
-  spent $0.0948, wasted $0.0416 on answers the verifier rejected
+  spent $0.1048, wasted $0.0416 on answers the verifier rejected
   cache hits 2, outages 1, capped yes
     hubspot          10 calls  $0.0000 spent  $0.0000 wasted  0 outages
     leadmagic         5 calls  $0.0300 spent  $0.0100 wasted  1 outages
     millionverifier   6 calls  $0.0048 spent  $0.0016 wasted  0 outages
-    prospeo           3 calls  $0.0100 spent  $0.0000 wasted  0 outages
-    apollo            2 calls  $0.0200 spent  $0.0000 wasted  0 outages
+    apollo            3 calls  $0.0400 spent  $0.0000 wasted  0 outages
     hunter            1 calls  $0.0300 spent  $0.0300 wasted  0 outages
   ledger -> out/demo/ledger.json
 ```
@@ -77,8 +76,8 @@ they are free, and the spend is projected against the ceiling.
 
 <!-- demo-dry:start -->
 ```text
-verified-email-finder replay (dry run, nothing bought): 10 rows, ceiling $0.1000 per run
-  ladder          leadmagic > prospeo > apollo > hunter, verified by millionverifier
+verified-email-finder replay (dry run, nothing bought): 10 rows, ceiling $0.1100 per run
+  ladder          leadmagic > apollo > hunter, verified by millionverifier
   enriched        0
   skipped in CRM  2
   would need spend 7 (+1 duplicate, free from cache)
@@ -86,7 +85,7 @@ verified-email-finder replay (dry run, nothing bought): 10 rows, ceiling $0.1000
   cache hits 0, outages 0, capped no
     hubspot          10 calls  $0.0000 spent  $0.0000 wasted  0 outages
   note: a dry run does not test finder or verifier keys
-  projected spend $0.0756 to $0.5124 for 7 rows; ceiling binds: maybe
+  projected spend $0.0756 to $0.4368 for 7 rows; ceiling binds: maybe
   ledger -> out/demo-dry/ledger.json
 ```
 <!-- demo-dry:end -->
@@ -152,7 +151,6 @@ Set the keys for the adapters you list.
 | Adapter | Kind | Environment variable | Default price per paid call |
 |---|---|---|---|
 | leadmagic | finder | `LEADMAGIC_API_KEY` | $0.01, on a hit |
-| prospeo | finder | `PROSPEO_API_KEY` | $0.01, on a hit |
 | apollo | finder | `APOLLO_API_KEY` | $0.02, on a hit |
 | hunter | finder | `HUNTER_API_KEY` | $0.03, on a hit |
 | millionverifier | verifier | `MILLIONVERIFIER_API_KEY` | $0.0008, per call |
@@ -178,10 +176,10 @@ such as `First Name` and `first_name`, get a warning naming the one used.
 
 Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
 
-**What has been run on a real account.** HubSpot and Apollo (2026-12-26). LeadMagic, Prospeo, Hunter
-and MillionVerifier have been checked live only for how they answer a wrong key; their successful
-answers come from recorded responses in the documented shape. Run your first real list small
-(`--max-cost 1`) and read `ledger.json`. An adapter whose provider changed its API shows up as outage lines with the HTTP
+**Checked on real accounts (2026-12-26).** Every provider in the table has been run live, including
+how it answers a wrong key. Start your first list small (`--max-cost 1`) and read `ledger.json`.
+Free accounts are slow, because their speed limits are low (LeadMagic's trial allows two lookups a
+minute). The run waits and says so. An adapter whose provider changed its API shows up as outage lines with the HTTP
 status, never as silent misses. If you are willing, file a
 [ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run totals (never rows or
 addresses), which is how the adapters and default prices get corrected.
@@ -209,7 +207,7 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
       "command": "node",
       "args": ["/absolute/path/to/verified-email-finder/bin/verified-email-finder-mcp.js", "--root", "/absolute/path/to/your/lists"],
       "env": {
-        "LEADMAGIC_API_KEY": "...", "PROSPEO_API_KEY": "...", "HUNTER_API_KEY": "...", "APOLLO_API_KEY": "...",
+        "LEADMAGIC_API_KEY": "...", "HUNTER_API_KEY": "...", "APOLLO_API_KEY": "...",
         "MILLIONVERIFIER_API_KEY": "...", "HUBSPOT_ACCESS_TOKEN": "..."
       }
     }

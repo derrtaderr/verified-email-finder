@@ -9,8 +9,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "demo": "node -e \"require('fs').rmSync('out/demo',{recursive:true,force:true})\" && node bin/verified-email-finder.js enrich examples/leads.csv --providers leadmagic,prospeo,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.10 --replay examples/recordings --cache out/demo/cache.json --out out/demo --fresh",
-    "demo:dry": "node -e \"require('fs').rmSync('out/demo-dry',{recursive:true,force:true})\" && node bin/verified-email-finder.js enrich examples/leads.csv --providers leadmagic,prospeo,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.10 --replay examples/recordings --cache out/demo-dry/cache.json --out out/demo-dry --fresh --dry-run"
+    "demo": "node -e \"require('fs').rmSync('out/demo',{recursive:true,force:true})\" && node bin/verified-email-finder.js enrich examples/leads.csv --providers leadmagic,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.11 --replay examples/recordings --cache out/demo/cache.json --out out/demo --fresh",
+    "demo:dry": "node -e \"require('fs').rmSync('out/demo-dry',{recursive:true,force:true})\" && node bin/verified-email-finder.js enrich examples/leads.csv --providers leadmagic,hunter,apollo --verify millionverifier --crm hubspot --max-cost 0.11 --replay examples/recordings --cache out/demo-dry/cache.json --out out/demo-dry --fresh --dry-run"
   },
   "engines": {
     "node": ">=20"

@@ -3,7 +3,7 @@ import { prepare, execute, Refusal } from './run.js';
 
 export const USAGE = `verified-email-finder enrich <leads.csv> --providers <finder,...> --verify <verifier> [options]
 
-  --providers a,b,c   finder adapters; run cheapest first (leadmagic, prospeo, hunter, apollo)
+  --providers a,b,c   finder adapters; run cheapest first (leadmagic, hunter, apollo)
   --verify name       verifier adapter, required (millionverifier)
   --crm name          suppress people already in this CRM before any spend (hubspot)
   --max-cost N        hard ceiling in dollars per run; the call that would cross it is
@@ -22,7 +22,7 @@ export const USAGE = `verified-email-finder enrich <leads.csv> --providers <find
 The CSV needs first name, last name and domain columns; export headers such as First Name,
 Last Name, Company Domain, Website and Work Email are accepted as they are.
 
-Keys come from the environment: LEADMAGIC_API_KEY, PROSPEO_API_KEY, HUNTER_API_KEY,
+Keys come from the environment: LEADMAGIC_API_KEY, HUNTER_API_KEY,
 APOLLO_API_KEY, MILLIONVERIFIER_API_KEY, HUBSPOT_ACCESS_TOKEN.
 Exit codes: 0 done, 2 refused at start (nothing spent), 1 crash.
 `;

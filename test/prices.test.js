@@ -18,14 +18,14 @@ async function run(args) {
 
 const demoWith = (d, prices, extra = []) => {
   writeFileSync(join(d, 'prices.json'), typeof prices === 'string' ? prices : JSON.stringify(prices));
-  return ['enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
+  return ['enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,hunter,apollo', '--verify', 'millionverifier',
     '--crm', 'hubspot', '--replay', join(root, 'examples/recordings'), '--out', join(d, 'out'), '--cache', join(d, 'cache.json'),
     '--prices', join(d, 'prices.json'), ...extra];
 };
 
 test('regression: every price as a string refuses at start and spends nothing', async () => {
   const d = tmp();
-  const all = { leadmagic: '0.05', prospeo: '0.05', hunter: '0.05', apollo: '0.05', millionverifier: '0.05', hubspot: '0.05' };
+  const all = { leadmagic: '0.05', hunter: '0.05', apollo: '0.05', millionverifier: '0.05', hubspot: '0.05' };
   const r = await run(demoWith(d, all, ['--max-cost', '0.06']));
   assert.equal(r.code, 2, r.out);
   assert.match(r.err, /price for "leadmagic" must be a finite number >= 0/);

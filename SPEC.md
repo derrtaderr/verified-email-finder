@@ -12,7 +12,7 @@ gate, dedupe, and a view of what was spent. This tool is that orchestration, on 
 the user's machine.
 
 ```
-verified-email-finder enrich leads.csv --providers leadmagic,prospeo,hunter,apollo \
+verified-email-finder enrich leads.csv --providers leadmagic,hunter,apollo \
   --verify millionverifier --crm hubspot --max-cost 20 [--dry-run]
 ```
 
@@ -43,7 +43,7 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
 9. Replay mode (`--replay <dir>`): adapters talk to recorded synthetic responses instead of the
    network; no keys needed. This powers the tests and the keyless demo.
 10. MCP server (`verified-email-finder-mcp`, stdio, JSON-RPC 2.0) exposing the same engine.
-11. Adapters: finders `leadmagic`, `prospeo`, `hunter`, `apollo`; verifier `millionverifier`; CRM
+11. Adapters: finders `leadmagic`, `hunter`, `apollo`; verifier `millionverifier`; CRM
     `hubspot`. Adapter five (LinkedIn profile URL lookup) is specified in §10 and built only if the
     core lands with room.
 
@@ -143,8 +143,9 @@ cache key and this check; output files keep the user's value.
 
 Auth rule: three consecutive 401/403 failures from one adapter drop a finder for the rest of the run
 (`dropped` line, `run.dropped`, summary `DROPPED`), or halt the run if it is the verifier or the CRM
-(`halted` line, `run.halted`, summary `HALTED`, later rows reason `halted`). Prospeo reports a wrong key
-as HTTP 400 and MillionVerifier as HTTP 200 with an error field; both adapters raise it as a 401.
+(`halted` line, `run.halted`, summary `HALTED`, later rows reason `halted`). MillionVerifier reports a wrong key as
+HTTP 200 with an error field, and its adapter raises it as a 401. A provider that is out of credits is
+raised as a 402, and the advice is to add credits.
 
 Outage rule: a verifier error ends the row's ladder (no further finder is bought for it), and three
 consecutive verifier errors of any kind halt the run.

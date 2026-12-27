@@ -12,7 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), 'wf-outlock-'));
 const bin = join(root, 'bin/verified-email-finder.js');
-const args = (out, cache, extra = []) => [bin, 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
+const args = (out, cache, extra = []) => [bin, 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,hunter,apollo', '--verify', 'millionverifier',
   '--crm', 'hubspot', '--replay', join(root, 'examples/recordings'), '--out', out, '--cache', cache, '--max-cost', '1', ...extra];
 const env = (delay) => ({ PATH: process.env.PATH, ...(delay ? { VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS: String(delay) } : {}) });
 const runSync = (a) => spawnSync(process.execPath, a, { cwd: scratch, env: env(0), encoding: 'utf8' });

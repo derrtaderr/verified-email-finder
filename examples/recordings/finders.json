@@ -95,72 +95,6 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.prospeo.io/enrich-person",
-   "body": {
-    "data": {
-     "first_name": "Cy",
-     "last_name": "Vale",
-     "company_website": "brightline.example"
-    },
-    "only_verified_email": false
-   }
-  },
-  "response": {
-   "status": 400,
-   "body": {
-    "error": true,
-    "error_code": "NO_MATCH"
-   }
-  }
- },
- {
-  "request": {
-   "method": "POST",
-   "url": "https://api.prospeo.io/enrich-person",
-   "body": {
-    "data": {
-     "first_name": "Dee",
-     "last_name": "Moss",
-     "company_website": "brightline.example"
-    },
-    "only_verified_email": false
-   }
-  },
-  "response": {
-   "status": 200,
-   "body": {
-    "error": false,
-    "person": {
-     "email": "dee.moss@brightline.example",
-     "email_verified": true
-    }
-   }
-  }
- },
- {
-  "request": {
-   "method": "POST",
-   "url": "https://api.prospeo.io/enrich-person",
-   "body": {
-    "data": {
-     "first_name": "Eli",
-     "last_name": "Park",
-     "company_website": "kestrel.example"
-    },
-    "only_verified_email": false
-   }
-  },
-  "response": {
-   "status": 400,
-   "body": {
-    "error": true,
-    "error_code": "NO_MATCH"
-   }
-  }
- },
- {
-  "request": {
-   "method": "POST",
    "url": "https://api.apollo.io/api/v1/people/match",
    "body": {
     "first_name": "Cy",
@@ -173,6 +107,26 @@
    "body": {
     "person": {
      "email": "cy.vale@brightline.example",
+     "email_status": "verified"
+    }
+   }
+  }
+ },
+ {
+  "request": {
+   "method": "POST",
+   "url": "https://api.apollo.io/api/v1/people/match",
+   "body": {
+    "first_name": "Dee",
+    "last_name": "Moss",
+    "domain": "brightline.example"
+   }
+  },
+  "response": {
+   "status": 200,
+   "body": {
+    "person": {
+     "email": "dee.moss@brightline.example",
      "email_status": "verified"
     }
    }

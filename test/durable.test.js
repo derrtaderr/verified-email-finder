@@ -13,7 +13,7 @@ import { parseCsv } from '../src/csv.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const tmp = () => mkdtempSync(join(tmpdir(), 'wf-dur-'));
 const demoOpts = (d) => ({
-  csv: join(root, 'examples/leads.csv'), providers: 'leadmagic,prospeo,hunter,apollo', verify: 'millionverifier', crm: 'hubspot',
+  csv: join(root, 'examples/leads.csv'), providers: 'leadmagic,hunter,apollo', verify: 'millionverifier', crm: 'hubspot',
   replay: join(root, 'examples/recordings'), out: join(d, 'out'), cache: join(d, 'cache.json'), maxCost: '1',
 });
 const journal = (d) => {
@@ -48,7 +48,7 @@ test('a crash after N paid calls leaves those N in the cache, the attempts journ
 });
 
 function startDemo(d, { delay = 120 } = {}) {
-  const args = [join(root, 'bin/verified-email-finder.js'), 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,prospeo,hunter,apollo', '--verify', 'millionverifier',
+  const args = [join(root, 'bin/verified-email-finder.js'), 'enrich', join(root, 'examples/leads.csv'), '--providers', 'leadmagic,hunter,apollo', '--verify', 'millionverifier',
     '--crm', 'hubspot', '--replay', join(root, 'examples/recordings'), '--out', join(d, 'out'), '--cache', join(d, 'cache.json'), '--max-cost', '1'];
   let err = '';
   const child = spawn(process.execPath, args, { cwd: d, env: { PATH: process.env.PATH, VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS: String(delay) } });

@@ -1,12 +1,11 @@
 // The only file that knows provider names. The engine sees bound adapters by kind.
 import leadmagic from './leadmagic.js';
-import prospeo from './prospeo.js';
 import hunter from './hunter.js';
 import apollo from './apollo.js';
 import millionverifier from './millionverifier.js';
 import hubspot from './hubspot.js';
 
-export const ADAPTERS = { leadmagic, prospeo, hunter, apollo, millionverifier, hubspot };
+export const ADAPTERS = { leadmagic, hunter, apollo, millionverifier, hubspot };
 
 export function bindAdapter(def, { key, transport, price }) {
   const ctx = { key, transport };
