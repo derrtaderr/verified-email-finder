@@ -180,14 +180,14 @@ such as `First Name` and `first_name`, get a warning naming the one used.
 
 Start every real list with `--dry-run`, read the projection, then run it with a ceiling.
 
-**Checked on real accounts (2026-12-26).** Every provider in the table has been run live, including
-how it answers a wrong key. Start your first list small (`--max-cost 1`) and read `ledger.json`.
-Free accounts are slow, because their speed limits are low (LeadMagic's trial allows two lookups a
-minute). The run waits and says so (over MCP, in `waits`). An adapter whose provider changed its API shows up as outage lines with the HTTP
-status, never as silent misses. A call that
-times out is recorded as $0, though the provider may have charged for it. If you are willing, file a
-[ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run totals (never rows or
-addresses), which is how the adapters and default prices get corrected.
+**Checked on real accounts (2026-12-26).** Every provider in the table has been run live,
+including how it answers a wrong key. Start your first list small (`--max-cost 1`) and read
+`ledger.json`. Free accounts are slow, because their speed limits are low (LeadMagic's trial
+allows two lookups a minute). The run waits and says so (over MCP, in `waits`). An adapter whose
+provider changed its API shows up as outage lines with the HTTP status, never as silent misses. A
+call that times out is recorded as $0, though the provider may have charged for it. If you are
+willing, file a [ledger report](.github/ISSUE_TEMPLATE/ledger-report.md) issue with your run
+totals (never rows or addresses), which is how the adapters and default prices get corrected.
 
 ## Reading the ledger
 

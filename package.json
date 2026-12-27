@@ -1,7 +1,7 @@
 {
   "name": "verified-email-finder",
   "version": "0.1.0",
-  "description": "Own-key enrichment waterfall: verified-only writes, cache, CRM suppression before spend, hard cost ceiling, per-attempt ledger. CLI + MCP, zero dependencies.",
+  "description": "Find work emails for a list of people with your own provider keys. Only verified addresses are written, people already in your CRM are skipped, and spending stops at the limit you set. CLI and MCP server, zero dependencies.",
   "type": "module",
   "bin": {
     "verified-email-finder": "bin/verified-email-finder.js",
