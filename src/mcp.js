@@ -37,7 +37,9 @@ function confine(rootReal, p, label) {
   let cur = abs;
   const rest = [];
   while (!existsSync(cur) && dirname(cur) !== cur) {
-    if (lstatSync(cur, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Refusal(`${label} ${p} is a link to a missing file`);
+    let link = false;
+    try { link = lstatSync(cur).isSymbolicLink(); } catch { /* nothing there */ }
+    if (link) throw new Refusal(`${label} ${p} is a link to a missing file`);
     rest.unshift(basename(cur)); cur = dirname(cur); }
   const real = join(realpathSync(cur), ...rest);
   const rel = relative(rootReal, real);
@@ -71,6 +73,7 @@ function spendingRules({ maxCost, prices = {}, allowNoCeiling = false }) {
       if (dryRun) return;
       if (a.noCeiling === true && left !== undefined) throw new Refusal('noCeiling is off on this server: it was started with --max-cost; pass maxCost');
       if (a.noCeiling === true && !allowNoCeiling) throw new Refusal('noCeiling is off on this server; the person who runs it can allow it with --allow-no-ceiling. Pass maxCost');
+      if (a.noCeiling !== true && (a.maxCost ?? undefined) === undefined && (left !== undefined || !allowNoCeiling)) throw new Refusal('maxCost is required for a real run');
       if (left !== undefined && Number(a.maxCost) > left) throw new Refusal(`maxCost ${a.maxCost} is over the ${dollars(left)} left on this server (its --max-cost covers every call until it restarts)`);
     },
     // The whole ceiling is held before the run and the unspent part given back after, so a run that
@@ -92,7 +95,6 @@ const schema = {
     crm: { type: 'string', description: 'CRM adapter for suppression before spend' },
     maxCost: { type: 'number', description: 'hard ceiling in dollars; cannot be over what is left of the server\'s own --max-cost' },
     outDir: { type: 'string', description: 'output directory inside the server root (default: the root)' },
-    cache: { type: 'string', description: 'cache file inside the server root (default: .verified-email-finder/cache.json)' },
     replay: { type: 'string', description: 'directory of recorded responses inside the server root (keyless)' },
     noCeiling: { type: 'boolean', description: 'run without maxCost; refused unless the server was started with --allow-no-ceiling' },
     prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name; can raise a price, never lower it' },
@@ -109,7 +111,7 @@ const TOOLS = [
   { name: 'plan_enrichment', description: `Dry run: no paid calls. CRM suppression and cache only; projects best and worst spend against the ceiling.${RESULT}`, inputSchema: schema },
 ];
 
-export function createServer({ env = process.env, root, ...limits } = {}) {
+export function createServer({ env = process.env, root, cache: ownersCache, ...limits } = {}) {
   const rules = spendingRules(limits);
   let queue = Promise.resolve();
   const rootReal = realpathSync(resolve(root ?? env.VERIFIED_EMAIL_FINDER_ROOT ?? process.cwd()));
@@ -120,8 +122,12 @@ export function createServer({ env = process.env, root, ...limits } = {}) {
     try {
       rules.check(a, name === 'plan_enrichment');
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
-      const cache = confine(rootReal, a.cache ?? '.verified-email-finder/cache.json', 'cache');
+      // Saved answers count as bought and verified, so the agent never says where they are.
+      if (a.cache !== undefined) throw new Refusal('cache is set by the person who runs the server, with --cache');
+      const cache = ownersCache ? resolve(ownersCache) : confine(rootReal, '.verified-email-finder/cache.json', 'cache');
       const csv = a.path && confine(rootReal, a.path, 'path');
+      // A refusal names the columns it found, so a file that is not a list is never opened.
+      if (csv && !/\.csv$/i.test(csv)) throw new Refusal(`path ${a.path} is not a .csv file`);
       const replay = a.replay && confine(rootReal, a.replay, 'replay');
       p = prepare({
         surface: 'mcp', csv, providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,

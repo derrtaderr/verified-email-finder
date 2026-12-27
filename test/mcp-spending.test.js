@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,8 +67,9 @@ test("the owner's --max-cost holds over every call the agent makes", async () =>
 
 test('a run that crashes after buying counts its whole ceiling as spent', async () => {
   const { root, call } = setup({ maxCost: 1 });
-  broken = join(root, 'cache.json');
-  const r = await call({ cache: 'cache.json', maxCost: 0.6 });
+  mkdirSync(join(root, '.verified-email-finder'));
+  broken = join(root, '.verified-email-finder', 'cache.json');
+  const r = await call({ maxCost: 0.6 });
   broken = false;
   assert.equal(r.crashed, true, r.text);
   assert.match((await call({ maxCost: 0.6 })).text, /over the \$0\.4000 left/);

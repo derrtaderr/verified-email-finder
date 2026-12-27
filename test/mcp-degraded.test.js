@@ -26,9 +26,9 @@ const hubspot401 = PEOPLE.map(([f, l]) => ({ request: { method: 'POST', url: 'ht
   { propertyName: 'firstname', operator: 'EQ', value: f }, { propertyName: 'lastname', operator: 'EQ', value: l }, { propertyName: 'hs_email_domain', operator: 'EQ', value: 'acme.example' }] }], properties: ['email'], limit: 1 } }, response: unauthorized }));
 
 async function enrich(d, extra = {}) {
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(d, 'cache.json') });
   const r = await s.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'enrich_csv', arguments: {
-    path: join(d, 'leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: join(d, 'rec'), outDir: join(d, 'out'), cache: join(d, 'cache.json'), maxCost: 1, ...extra } } });
+    path: join(d, 'leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: join(d, 'rec'), outDir: join(d, 'out'), maxCost: 1, ...extra } } });
   assert.equal(r.result.isError, false, r.result.content[0].text);
   return JSON.parse(r.result.content[0].text);
 }

@@ -19,9 +19,9 @@ test('MCP: verifier down for an address -> complete false, outages and verifier-
   cpSync(fx('recordings'), join(d, 'rec'), { recursive: true });
   writeFileSync(join(d, 'rec', 'zz-verifier-down.json'), JSON.stringify([{ request: { method: 'GET', url: 'https://api.millionverifier.com/api/v3/?api=REDACTED&email=ada.quill%40acme.example&timeout=10' }, response: { status: 500, body: { error: 'internal' } } }]));
   writeFileSync(join(d, 'leads.csv'), 'first_name,last_name,domain\nAda,Quill,acme.example\n');
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(d, 'cache.json') });
   const r = await s.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'enrich_csv', arguments: {
-    path: join(d, 'leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: join(d, 'rec'), outDir: join(d, 'out'), cache: join(d, 'cache.json'), maxCost: 1 } } });
+    path: join(d, 'leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: join(d, 'rec'), outDir: join(d, 'out'), maxCost: 1 } } });
   const body = JSON.parse(r.result.content[0].text);
   assert.equal(body.totals.errors, 1);
   assert.equal(body.complete, false);

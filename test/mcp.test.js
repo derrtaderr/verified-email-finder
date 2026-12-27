@@ -11,10 +11,10 @@ import { createServer } from '../src/mcp.js';
 const TMPROOT = realpathSync(tmpdir());
 const fx = fixturesIn(TMPROOT);
 
-const args = (out) => ({ path: fx('leads.csv'), providers: ['hunter', 'leadmagic'], verify: 'millionverifier', replay: fx('recordings'), outDir: out, cache: join(out, 'cache.json'), maxCost: 1 });
+const args = (out) => ({ path: fx('leads.csv'), providers: ['hunter', 'leadmagic'], verify: 'millionverifier', replay: fx('recordings'), outDir: out, maxCost: 1 });
 
 test('initialize advertises tools', async () => {
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') });
   const r = await s.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } });
   assert.equal(r.id, 1);
   assert.equal(r.result.serverInfo.name, 'verified-email-finder');
@@ -22,7 +22,7 @@ test('initialize advertises tools', async () => {
 });
 
 test('tools/list exposes enrich_csv and plan_enrichment with schemas', async () => {
-  const r = await createServer({ env: {}, root: TMPROOT }).handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+  const r = await createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') }).handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   const names = r.result.tools.map((t) => t.name);
   assert.deepEqual(names, ['enrich_csv', 'plan_enrichment']);
   for (const t of r.result.tools) assert.deepEqual(t.inputSchema.required, ['path', 'providers', 'verify']);
@@ -30,7 +30,7 @@ test('tools/list exposes enrich_csv and plan_enrichment with schemas', async () 
 
 test('enrich_csv runs the same engine and returns totals and file paths', async () => {
   const out = mkdtempSync(join(tmpdir(), 'wf-mcp-'));
-  const r = await createServer({ env: {}, root: TMPROOT }).handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'enrich_csv', arguments: args(out) } });
+  const r = await createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') }).handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'enrich_csv', arguments: args(out) } });
   assert.equal(r.result.isError, false);
   const body = JSON.parse(r.result.content[0].text);
   assert.equal(body.totals.enriched, 1);
@@ -39,7 +39,7 @@ test('enrich_csv runs the same engine and returns totals and file paths', async 
 
 test('plan_enrichment is a dry run with a projection', async () => {
   const out = mkdtempSync(join(tmpdir(), 'wf-mcp-'));
-  const r = await createServer({ env: {}, root: TMPROOT }).handle({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'plan_enrichment', arguments: args(out) } });
+  const r = await createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') }).handle({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'plan_enrichment', arguments: args(out) } });
   const body = JSON.parse(r.result.content[0].text);
   assert.equal(body.totals.spent, 0);
   assert.equal(body.projection.rowsNeedingSpend, 2);
@@ -48,13 +48,13 @@ test('plan_enrichment is a dry run with a projection', async () => {
 test('a refusal (missing keys in live mode) is isError with the reason, nothing spent', async () => {
   const a = args(mkdtempSync(join(tmpdir(), 'wf-mcp-')));
   delete a.replay;
-  const r = await createServer({ env: {}, root: TMPROOT }).handle({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'enrich_csv', arguments: a } });
+  const r = await createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') }).handle({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'enrich_csv', arguments: a } });
   assert.equal(r.result.isError, true);
   assert.match(r.result.content[0].text, /HUNTER_API_KEY/);
 });
 
 test('unknown tool and unknown method are JSON-RPC errors; notifications get no reply', async () => {
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') });
   assert.equal((await s.handle({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'nope', arguments: {} } })).error.code, -32602);
   assert.equal((await s.handle({ jsonrpc: '2.0', id: 7, method: 'what' })).error.code, -32601);
   assert.equal(await s.handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
@@ -73,7 +73,7 @@ test('the bin speaks newline-delimited JSON-RPC over stdio', async () => {
 });
 
 test('enrich_csv without maxCost refuses unless noCeiling is true, like the CLI', async () => {
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') });
   const a = args(mkdtempSync(join(tmpdir(), 'wf-mcp-')));
   delete a.maxCost;
   const r = await s.handle({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'enrich_csv', arguments: a } });
@@ -86,7 +86,7 @@ test('enrich_csv without maxCost refuses unless noCeiling is true, like the CLI'
 });
 
 test('MCP takes prices (validated like the CLI) and fresh', async () => {
-  const s = createServer({ env: {}, root: TMPROOT });
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(mkdtempSync(join(tmpdir(), 'wf-cache-')), 'cache.json') });
   const out = mkdtempSync(join(tmpdir(), 'wf-mcp-'));
   const bad = await s.handle({ jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'enrich_csv', arguments: { ...args(out), prices: { hunter: '0.05' } } } });
   assert.equal(bad.result.isError, true);

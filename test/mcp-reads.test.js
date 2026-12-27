@@ -38,8 +38,9 @@ test('a list or a replay folder outside the root is refused, and its content is 
 
 test('a link to a file that does not exist yet is refused before anything is bought', async () => {
   const { parent, root, call } = setup();
-  symlinkSync(join(parent, 'planted.json'), join(root, 'cache.json'));
-  const r = await call({ cache: 'cache.json' });
+  mkdirSync(join(root, '.verified-email-finder'));
+  symlinkSync(join(parent, 'planted.json'), join(root, '.verified-email-finder', 'cache.json'));
+  const r = await call({});
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /cache .* is a link to a missing file/);
   assert.ok(!existsSync(join(parent, 'planted.json')));

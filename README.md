@@ -222,13 +222,16 @@ Desktop, `claude_desktop_config.json`). Only set the keys for adapters you use.
 
 Two tools. `enrich_csv` runs the verified-email-finder, and `plan_enrichment` is the dry run. Both take
 `path`, `providers`, `verify`, and optionally `crm`, `maxCost`, `noCeiling`, `prices` (an object
-such as `{"hunter": 0.024}`), `fresh`, `refind`, `overwrite`, `outDir`, `cache` and `replay`. The same rules
+such as `{"hunter": 0.024}`), `fresh`, `refind`, `overwrite`, `outDir` and `replay`. The same rules
 and refusals apply: `enrich_csv` without `maxCost` refuses.
 
 You set what the agent may spend when you start the server. `--max-cost 5` is the most it can spend
 across all its calls until the server restarts. Without it, the agent picks the ceiling of each run.
 `--prices prices.json` sets your own prices, and the agent can raise a price but never lower one.
 `noCeiling: true` is refused unless you start the server with `--allow-no-ceiling`.
+`--cache file` moves the saved answers. The agent cannot, because a saved answer counts as verified.
+For the same reason, do not use a folder somebody sent you as the root until you have deleted any
+`.verified-email-finder` folder in it.
 
 The result carries everything the CLI would have printed as a warning or a degraded state, so an
 agent cannot report a partial run as done. `complete` is false whenever `degraded` is not empty.
@@ -242,9 +245,9 @@ a result (`ledger.json` still records `run.crashed`). The tool descriptions tell
 this.
 
 The server only reads and writes inside its root: `--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the directory it was
-started in. Relative paths resolve inside the root, and a `path`, `replay`, `outDir` or
-`cache` outside it (via `..`, an absolute path or a symlink) is refused. `outDir` defaults to the
-root and `cache` to `.verified-email-finder/cache.json` under it. Tool calls run one at a time, so two runs
+started in. Relative paths resolve inside the root, and a `path`, `replay` or
+`outDir` outside it (via `..`, an absolute path or a symlink) is refused. `path` must be a `.csv` file. `outDir` defaults to the
+root and the cache to `.verified-email-finder/cache.json` under it. Tool calls run one at a time, so two runs
 sharing a cache never buy the same answer twice.
 
 Enriching ten thousand rows burns no model tokens, because the verified-email-finder is a plain

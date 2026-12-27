@@ -6,8 +6,8 @@ import { createServer } from '../src/mcp.js';
 
 // The limits an agent works under are set here, by the person who starts the server.
 function start() {
-  const { values } = parseArgs({ options: { root: { type: 'string' }, 'max-cost': { type: 'string' }, prices: { type: 'string' }, 'allow-no-ceiling': { type: 'boolean' } } });
-  const limits = { root: values.root, allowNoCeiling: values['allow-no-ceiling'] };
+  const { values } = parseArgs({ options: { root: { type: 'string' }, cache: { type: 'string' }, 'max-cost': { type: 'string' }, prices: { type: 'string' }, 'allow-no-ceiling': { type: 'boolean' } } });
+  const limits = { root: values.root, cache: values.cache, allowNoCeiling: values['allow-no-ceiling'] };
   if (values['max-cost'] !== undefined) limits.maxCost = values['max-cost'].trim() ? Number(values['max-cost']) : NaN;
   if (values.prices !== undefined) {
     try { limits.prices = JSON.parse(readFileSync(values.prices, 'utf8')); } catch { throw new Error(`--prices ${values.prices} is not a readable JSON file`); }

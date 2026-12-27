@@ -56,8 +56,8 @@ test('MCP names the email columns and carries the notice as a warning', async ()
   const root = realpathSync(tmpdir());
   const d = mkdtempSync(join(root, 'wf-amb-'));
   writeFileSync(join(d, 'in.csv'), 'First Name,Last Name,Company Domain,Email,Work Email\nAda,Quill,acme.example,,ada.old@acme.example\n');
-  const r = await createServer({ env: {}, root }).handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'enrich_csv', arguments: {
-    path: join(d, 'in.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: fx('recordings'), outDir: d, cache: join(d, 'cache.json'), maxCost: 1 } } });
+  const r = await createServer({ env: {}, root, cache: join(d, 'cache.json') }).handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'enrich_csv', arguments: {
+    path: join(d, 'in.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: fx('recordings'), outDir: d, maxCost: 1 } } });
   const body = JSON.parse(r.result.content[0].text);
   assert.deepEqual(body.columns, { email: 'Email', alsoHoldingEmail: ['Work Email'] });
   assert.ok(body.warnings.some((w) => /also reading Work Email/.test(w)));

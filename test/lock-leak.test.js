@@ -19,8 +19,8 @@ test('MCP: a throw after the lock is taken releases it; the next call on that ca
   const broken = join(d, 'broken-recordings');
   cpSync(fx('recordings'), broken, { recursive: true });
   writeFileSync(join(broken, 'zz-bad.json'), '{ not json');
-  const s = createServer({ env: {}, root: TMPROOT });
-  const base = { path: fx('leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', outDir: join(d, 'out'), cache: join(d, 'cache.json'), maxCost: 1 };
+  const s = createServer({ env: {}, root: TMPROOT, cache: join(d, 'cache.json') });
+  const base = { path: fx('leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', outDir: join(d, 'out'), maxCost: 1 };
   const first = await call(s, 1, { ...base, replay: broken });
   assert.ok(first.error || first.result?.isError, 'the broken recordings fail the call');
   assert.ok(!existsSync(join(d, 'cache.json.lock')), 'the cache lock was released');

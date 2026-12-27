@@ -31,13 +31,10 @@ test('outDir with .. that leaves the root is refused and nothing is created', as
   assert.ok(!existsSync(join(root, '..', 'escape-out')));
 });
 
-test('an absolute outDir or cache outside the root is refused', async () => {
+test('an absolute outDir outside the root is refused', async () => {
   const { server } = setup();
   const elsewhere = mkdtempSync(join(tmpdir(), 'wf-elsewhere-'));
   assert.match((await call(server, { outDir: elsewhere })).text, /outDir .* is outside the server root/);
-  const r = await call(server, { cache: join(elsewhere, 'cache.json') });
-  assert.match(r.text, /cache .* is outside the server root/);
-  assert.ok(!existsSync(join(elsewhere, 'cache.json')));
 });
 
 test('a symlink inside the root that points outside is refused', async () => {
@@ -60,7 +57,7 @@ test('relative paths resolve inside the root, and defaults land in the root', as
 test('an unrelated existing JSON file as the cache is refused and left untouched', async () => {
   const { root, server } = setup();
   writeFileSync(join(root, 'package.json'), '{"name":"not-a-cache"}\n');
-  const r = await call(server, { cache: 'package.json' });
+  const r = await call({ root, ...createServer({ env: {}, root, cache: join(root, 'package.json') }) }, {});
   assert.equal(r.isError, true);
   assert.match(r.text, /is not a verified-email-finder cache/);
   assert.equal(readFileSync(join(root, 'package.json'), 'utf8'), '{"name":"not-a-cache"}\n');

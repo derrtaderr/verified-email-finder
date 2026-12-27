@@ -150,7 +150,7 @@ this one never saw); a dry run never touches it.
 `--fresh` ignores what is cached for reads; it never truncates the journal (a paid answer is never
 thrown away). A file
 without the marker (unrelated JSON, `null`, `[]`, empty) is a start refusal and is never read or
-overwritten. Keys: `finder:<adapter>:<first>|<last>|<domain>` (lowercased, trimmed) and
+overwritten. A replay's keys start with `replay:`, so a live run never reads them. Keys: `finder:<adapter>:<first>|<last>|<domain>` (lowercased, trimmed) and
 `verify:<adapter>:<email>`. Values are the adapter's answer (including a miss). A cache hit is a
 ledger line with `cached: true, cost: 0`. Two identical rows in one file pay once.
 
@@ -268,7 +268,7 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
 ## 11. MCP surface
 
 `verified-email-finder-mcp` (stdio, newline-delimited JSON-RPC 2.0, protocol `2024-11-05`):
-- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, refind?, overwrite?, outDir?, cache?, replay? }` ->
+- `enrich_csv { path, providers[], verify, crm?, maxCost?, noCeiling?, prices?, fresh?, refind?, overwrite?, outDir?, replay? }` ->
   `{ complete, degraded[], warnings[], waits[], run: { mode, capped, suppression, dropped, halted, interrupted }, columns, totals, capped, projection, byAdapter, files }`.
   `degraded` holds one line per state the CLI reports (outages with the count per adapter, capped,
   DROPPED, HALTED, interrupted, suppression off, `finders-unavailable`, `verifier-unavailable` and
@@ -283,10 +283,11 @@ The person who starts the server sets the spending limits, because an agent can 
 the files it reads. `--max-cost` is a budget over every live call until restart (each run's ceiling is
 held up front and the unspent part returned, so a crash counts in full). `--prices` sets the prices;
 an agent's `prices` may raise one, never lower it. `noCeiling` needs `--allow-no-ceiling` and is
-refused whenever `--max-cost` is set.
+refused whenever `--max-cost` is set. `--cache` says where saved answers are; an agent's `cache` is
+refused, because a planted file of answers would be written as verified.
 
 The same start refusals apply and return `isError: true` with the reason. Reads and writes are confined to a
-root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `path`, `replay`, `outDir` and `cache` resolve inside
+root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `path` (a `.csv`), `replay` and `outDir` resolve inside
 it, and anything outside (via `..`, an absolute path, or a symlink, resolved through the deepest
 existing ancestor) is refused before any file is created. Tool calls are serialized, so runs that
 share a cache never buy the same answer twice.
