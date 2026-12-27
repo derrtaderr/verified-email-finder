@@ -168,7 +168,7 @@ export function prepare(opts, env = process.env) {
   // Anything that throws once the lock is held releases it (a long-lived MCP server would
   // otherwise be locked out of that cache until restart).
   try {
-    const transport = replay ? replayTransport(replay) : liveTransport();
+    const transport = replay ? replayTransport(replay) : liveTransport({ notify: opts.notify });
     const bind = (d) => bindAdapter(d, { key: replay ? REPLAY_KEY : env[d.envKey], transport, price: prices[d.name] });
     return {
       rows, header, records: table.records, emailColumn: at.email, emailInfo, maxCost, noCeiling: !!opts.noCeiling, refind: !!opts.refind, dryRun: !!opts.dryRun, mode: replay ? 'replay' : 'live',

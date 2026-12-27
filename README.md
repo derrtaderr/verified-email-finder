@@ -263,7 +263,8 @@ rungs first, then this for the paid ladder.
 ## Not in v1
 
 No SMTP probing, phones, firmographics or CRM writes. No re-check of the CRM by the found address,
-so a person who is in the CRM under a different name is not caught. No retries and no concurrency,
+so a person who is in the CRM under a different name is not caught. A failed call is not repeated (a
+speed limit is waited out, because a refused call costs nothing), and calls run one at a time,
 so the ceiling and the ledger stay exact. A LinkedIn profile-URL adapter is specified in SPEC.md
 section 10 and not built yet.
 

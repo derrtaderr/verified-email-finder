@@ -55,7 +55,9 @@ Writes `enriched.csv`, `skipped-in-crm.csv`, `unresolved.csv`, `ledger.json`.
 - No writing to the CRM. Suppression is read-only.
 - No post-spend CRM re-check by the found address (a person in the CRM under a different name is
   not caught). Named here so nobody assumes it.
-- No retries/backoff. An outage is recorded and the ladder moves on.
+- No retries on an outage: it is recorded and the ladder moves on. A speed limit is the one exception:
+  the call was refused and not charged, so the run waits for the reset (up to about a minute, three
+  times) and asks again.
 - No concurrency. Rows run in order so the ceiling and the ledger are exact and reproducible.
 
 ## 4. Prior art, read 2026-10-05 via `gh`

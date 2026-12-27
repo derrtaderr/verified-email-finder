@@ -2,18 +2,41 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export function liveTransport({ timeoutMs = 20000 } = {}) {
+// Speed limits. Hunter answers 403 for its speed limit and 429 when the credits are gone; the others
+// answer 429 for speed. A refused call is never charged, so waiting and asking again is safe.
+const MAX_WAITS = 3;
+const MAX_WAIT_MS = 65_000; // a limit that resets later than this is a daily one
+const isSpeedLimit = (status, text) => (status === 429 && !/usage limit/i.test(text)) || (status === 403 && /rate limit/i.test(text));
+function waitMs(headers, tries, now) {
+  const after = Number(headers.get('retry-after') ?? NaN);
+  const reset = Number(headers.get('ratelimit-reset') ?? NaN);
+  // ratelimit-reset is a number of seconds, or (LeadMagic) the clock time in seconds.
+  const seconds = Number.isFinite(after) ? after
+    : Number.isFinite(reset) ? (reset * 1000 >= now ? reset - now / 1000 : reset)
+    : 2 ** (tries + 1);
+  return Math.ceil(Math.max(0, seconds) * 1000) + 250;
+}
+
+export function liveTransport({ timeoutMs = 20000, fetch: send = fetch, sleep = (ms) => new Promise((r) => { setTimeout(r, ms); }), now = Date.now, notify = () => {} } = {}) {
   return async ({ method, url, headers = {}, body }) => {
-    const res = await fetch(url, {
-      method,
-      headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const text = await res.text();
-    let parsed = text;
-    try { parsed = JSON.parse(text); } catch { /* keep text */ }
-    return { status: res.status, body: parsed };
+    for (let tries = 0; ; tries++) {
+      const res = await send(url, {
+        method,
+        headers: { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const text = await res.text();
+      const wait = tries < MAX_WAITS && isSpeedLimit(res.status, text) ? waitMs(res.headers, tries, now()) : Infinity;
+      if (wait <= MAX_WAIT_MS) {
+        notify(`waiting ${Math.ceil(wait / 1000)}s for the ${new URL(url).host} speed limit`);
+        await sleep(wait);
+        continue;
+      }
+      let parsed = text;
+      try { parsed = JSON.parse(text); } catch { /* keep text */ }
+      return { status: res.status, body: parsed };
+    }
   };
 }
 

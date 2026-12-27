@@ -52,7 +52,7 @@ export async function main(argv, { env = process.env, stdout = process.stdout, s
     if (opts.help || !opts._.length) { stdout.write(USAGE); return opts.help ? 0 : 2; }
     const [cmd, csv] = opts._;
     if (cmd !== 'enrich') throw new Refusal(`unknown command "${cmd}"`);
-    p = prepare({ ...opts, csv, warn: (m) => stderr.write(`warning: ${m}\n`) }, env);
+    p = prepare({ ...opts, csv, warn: (m) => stderr.write(`warning: ${m}\n`), notify: (m) => stderr.write(`${m}\n`) }, env);
   } catch (e) {
     if (e instanceof Refusal) { stderr.write(`refused: ${e.message}\n`); return 2; }
     throw e;
