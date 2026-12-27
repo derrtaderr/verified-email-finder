@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, realpathSync, cpSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fixturesIn } from './fixtures-in.js';
 import { createServer } from '../src/mcp.js';
 import { prepare, execute } from '../src/run.js';
 
 // N2: anything that throws after the lock is taken must release it, or the MCP server is locked
 // out of that cache until restart.
 const TMPROOT = realpathSync(tmpdir());
-const fx = (p) => fileURLToPath(new URL(`./fixtures/${p}`, import.meta.url));
+const fx = fixturesIn(TMPROOT);
+
 const call = (s, id, args) => s.handle({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'enrich_csv', arguments: args } });
 
 test('MCP: a throw after the lock is taken releases it; the next call on that cache runs', async () => {

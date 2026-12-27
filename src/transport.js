@@ -57,7 +57,10 @@ const sig = ({ method, url, body }) => `${method} ${url} ${canon(body ?? null)}`
 export function replayTransport(dir) {
   const table = new Map();
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
-    for (const rec of JSON.parse(readFileSync(join(dir, file), 'utf8'))) table.set(sig(rec.request), rec.response);
+    // Named, never quoted: a parse error would print the start of the file.
+    try {
+      for (const rec of JSON.parse(readFileSync(join(dir, file), 'utf8'))) table.set(sig(rec.request), rec.response);
+    } catch { throw new Error(`${file} is not a recordings file (a JSON list of request and response)`); }
   }
   // VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS simulates network latency, so interrupts can be rehearsed keylessly.
   const delay = Number(process.env.VERIFIED_EMAIL_FINDER_REPLAY_DELAY_MS) || 0;

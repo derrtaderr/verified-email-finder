@@ -3,23 +3,24 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, symlinkSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fixturesIn } from './fixtures-in.js';
 import { createServer } from '../src/mcp.js';
 
 // Run from a scratch cwd, so even a build without confinement cannot write into the repo.
 process.chdir(mkdtempSync(join(tmpdir(), 'wf-cwd-')));
-const fx = (p) => fileURLToPath(new URL(`./fixtures/${p}`, import.meta.url));
-const base = { path: fx('leads.csv'), providers: ['leadmagic'], verify: 'millionverifier', replay: fx('recordings'), maxCost: 1 };
+
+const base = { providers: ['leadmagic'], verify: 'millionverifier', maxCost: 1 };
 let id = 0;
 async function call(server, extra) {
-  const r = await server.handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'enrich_csv', arguments: { ...base, ...extra } } });
+  const fx = fixturesIn(server.root);
+  const r = await server.handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'enrich_csv', arguments: { path: fx('leads.csv'), replay: fx('recordings'), ...base, ...extra } } });
   return { isError: r.result.isError, text: r.result.content[0].text };
 }
 // The root sits inside its own scratch parent, so '..' escapes land somewhere unique per run.
 const setup = () => {
   const root = join(mkdtempSync(join(tmpdir(), 'wf-parent-')), 'root');
   mkdirSync(root);
-  return { root, server: createServer({ env: {}, root }) };
+  return { root, server: { root, ...createServer({ env: {}, root }) } };
 };
 
 test('outDir with .. that leaves the root is refused and nothing is created', async () => {
@@ -77,7 +78,7 @@ test('an unrelated ledger.json in outDir is refused unless overwrite: true', asy
 
 test('the root can be declared with VERIFIED_EMAIL_FINDER_ROOT', async () => {
   const root = mkdtempSync(join(tmpdir(), 'wf-root-'));
-  const server = createServer({ env: { VERIFIED_EMAIL_FINDER_ROOT: root } });
+  const server = { root, ...createServer({ env: { VERIFIED_EMAIL_FINDER_ROOT: root } }) };
   assert.equal((await call(server, {})).isError, false);
   assert.ok(existsSync(join(root, 'ledger.json')));
 });

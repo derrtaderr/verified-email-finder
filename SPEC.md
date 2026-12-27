@@ -279,8 +279,8 @@ built in v1 unless the core lands with room; when built it adds `--profiles <ada
   `complete` is false.
 - `plan_enrichment { ...same }` -> dry-run projection
 
-The same start refusals apply and return `isError: true` with the reason. Writes are confined to a
-root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `outDir` and `cache` resolve inside
+The same start refusals apply and return `isError: true` with the reason. Reads and writes are confined to a
+root (`--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the server's cwd): `path`, `replay`, `outDir` and `cache` resolve inside
 it, and anything outside (via `..`, an absolute path, or a symlink, resolved through the deepest
 existing ancestor) is refused before any file is created. Tool calls are serialized, so runs that
 share a cache never buy the same answer twice.

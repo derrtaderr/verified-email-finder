@@ -1,5 +1,5 @@
 // Minimal MCP server (stdio, newline-delimited JSON-RPC 2.0). Same engine, same refusals.
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute, sep } from 'node:path';
 import { prepare, execute, adviceFor, haltAdvice, Refusal } from './run.js';
 
@@ -29,13 +29,15 @@ export function degradedStates(result, warnings) {
   return out;
 }
 
-// Writes are confined to one root: the server's cwd, VERIFIED_EMAIL_FINDER_ROOT, or --root at start.
+// Reads and writes are confined to one root: the server's cwd, VERIFIED_EMAIL_FINDER_ROOT, or --root at start.
 // Symlinks are resolved through the deepest existing ancestor, so a link cannot escape.
 function confine(rootReal, p, label) {
   const abs = resolve(rootReal, p);
   let cur = abs;
   const rest = [];
-  while (!existsSync(cur) && dirname(cur) !== cur) { rest.unshift(basename(cur)); cur = dirname(cur); }
+  while (!existsSync(cur) && dirname(cur) !== cur) {
+    if (lstatSync(cur, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Refusal(`${label} ${p} is a link to a missing file`);
+    rest.unshift(basename(cur)); cur = dirname(cur); }
   const real = join(realpathSync(cur), ...rest);
   const rel = relative(rootReal, real);
   if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Refusal(`${label} ${p} is outside the server root ${rootReal}`);
@@ -45,14 +47,14 @@ function confine(rootReal, p, label) {
 const schema = {
   type: 'object',
   properties: {
-    path: { type: 'string', description: 'leads CSV with first name, last name and domain columns (export headers such as First Name, Company Domain, Work Email are accepted)' },
+    path: { type: 'string', description: 'leads CSV inside the server root, with first name, last name and domain columns (export headers such as First Name, Company Domain, Work Email are accepted)' },
     providers: { type: 'array', items: { type: 'string' }, description: 'finder adapters; run cheapest first' },
     verify: { type: 'string', description: 'verifier adapter; only its "valid" writes a row' },
     crm: { type: 'string', description: 'CRM adapter for suppression before spend' },
     maxCost: { type: 'number', description: 'hard ceiling in dollars' },
     outDir: { type: 'string', description: 'output directory inside the server root (default: the root)' },
     cache: { type: 'string', description: 'cache file inside the server root (default: .verified-email-finder/cache.json)' },
-    replay: { type: 'string', description: 'directory of recorded responses (keyless)' },
+    replay: { type: 'string', description: 'directory of recorded responses inside the server root (keyless)' },
     noCeiling: { type: 'boolean', description: 'run without maxCost; required to be explicit for a real run' },
     prices: { type: 'object', additionalProperties: { type: 'number', minimum: 0 }, description: 'per-call dollars by adapter name' },
     fresh: { type: 'boolean', description: 'ignore cached answers (re-buys them)' },
@@ -78,9 +80,11 @@ export function createServer({ env = process.env, root } = {}) {
     try {
       const outDir = confine(rootReal, a.outDir ?? '.', 'outDir');
       const cache = confine(rootReal, a.cache ?? '.verified-email-finder/cache.json', 'cache');
+      const csv = a.path && confine(rootReal, a.path, 'path');
+      const replay = a.replay && confine(rootReal, a.replay, 'replay');
       p = prepare({
-        surface: 'mcp', csv: a.path && resolve(rootReal, a.path), providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
-        out: outDir, cache, warn: (m) => warnings.push(m), notify: (m) => waits.push(m), replay: a.replay && resolve(rootReal, a.replay), fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
+        surface: 'mcp', csv, providers: a.providers, verify: a.verify, crm: a.crm, maxCost: a.maxCost, noCeiling: a.noCeiling === true,
+        out: outDir, cache, warn: (m) => warnings.push(m), notify: (m) => waits.push(m), replay, fresh: a.fresh === true, pricesObject: a.prices, overwrite: a.overwrite === true, refind: a.refind === true, dryRun: name === 'plan_enrichment',
       }, env);
       if (p.noCeiling && !p.dryRun) warnings.push('noCeiling: nothing caps spend on this run');
       const { result, paths } = await execute(p);

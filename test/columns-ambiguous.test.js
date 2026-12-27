@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { fixturesIn } from './fixtures-in.js';
+import { mkdtempSync, writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { main } from '../src/cli.js';
+
+const fx = fixturesIn(realpathSync(tmpdir()));
 
 // F3: the run names the column it read as email, warns when another column also holds addresses
 // (mapped or not, such as Contact Email), and an address in any of them counts as existing.
 // Two columns matching one input (First Name and first_name) are named, never chosen silently.
-const fx = (p) => fileURLToPath(new URL(`./fixtures/${p}`, import.meta.url));
 
 async function enrich(csvText, extra = []) {
   const d = mkdtempSync(join(tmpdir(), 'wf-amb-'));

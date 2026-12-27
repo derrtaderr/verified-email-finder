@@ -236,8 +236,8 @@ addresses; `totals`, `byAdapter`, `projection` and `files` follow. A crash is a 
 a result (`ledger.json` still records `run.crashed`). The tool descriptions tell the agent all of
 this.
 
-The server only writes inside its root: `--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the directory it was
-started in. Relative `path`, `outDir` and `cache` resolve inside the root, and an `outDir` or
+The server only reads and writes inside its root: `--root`, else `VERIFIED_EMAIL_FINDER_ROOT`, else the directory it was
+started in. Relative paths resolve inside the root, and a `path`, `replay`, `outDir` or
 `cache` outside it (via `..`, an absolute path or a symlink) is refused. `outDir` defaults to the
 root and `cache` to `.verified-email-finder/cache.json` under it. Tool calls run one at a time, so two runs
 sharing a cache never buy the same answer twice.

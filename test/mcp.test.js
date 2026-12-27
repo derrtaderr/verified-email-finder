@@ -5,10 +5,12 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fixturesIn } from './fixtures-in.js';
 import { createServer } from '../src/mcp.js';
 
 const TMPROOT = realpathSync(tmpdir());
-const fx = (p) => fileURLToPath(new URL(`./fixtures/${p}`, import.meta.url));
+const fx = fixturesIn(TMPROOT);
+
 const args = (out) => ({ path: fx('leads.csv'), providers: ['hunter', 'leadmagic'], verify: 'millionverifier', replay: fx('recordings'), outDir: out, cache: join(out, 'cache.json'), maxCost: 1 });
 
 test('initialize advertises tools', async () => {
