@@ -123,7 +123,8 @@ export function prepare(opts, env = process.env) {
   const emailInfo = { used: at.email >= 0 ? header[at.email] : null, also: extra.map((j) => header[j]) };
   const notices = [];
   for (const f of Object.keys(at)) {
-    const m = allMatches(header, f);
+    // A second email column holding addresses is read too (named below), so it is not called ignored.
+    const m = allMatches(header, f).filter((j) => f !== 'email' || !extra.includes(j));
     if (m.length > 1) notices.push(`${f} matches more than one column: using "${header[m[0]]}" (column ${m[0] + 1}); ignoring ${m.slice(1).map((j) => `"${header[j]}" (column ${j + 1})`).join(', ')}`);
   }
   if (emailInfo.also.length) notices.push(`more than one column holds email addresses: using ${emailInfo.used ?? 'none'}, also reading ${emailInfo.also.join(', ')}; an address in any of them counts as existing (pass --refind to look again)`);
