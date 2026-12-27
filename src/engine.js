@@ -194,9 +194,11 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     let unjudged = false; // the verifier errored on an address, so it was never judged
     for (let k = 0; k < ladder.length; k++) {
       const f = ladder[k];
-      if (dropped.has(f.name) || ledger.run.halted) continue;
+      if (ledger.run.halted) continue;
       const fKey = `finder:${f.name}:${personKey(row)}`;
       const memo = cache?.get(fKey);
+      // A dropped finder is not called again, but what it already answered is paid for and still used.
+      if (dropped.has(f.name) && memo === undefined) continue;
       let email;
       let fLine;
       if (memo !== undefined) {
