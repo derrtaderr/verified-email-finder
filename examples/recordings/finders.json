@@ -2,7 +2,7 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.leadmagic.io/email-finder",
+   "url": "https://api.leadmagic.io/v1/people/email-finder",
    "body": {
     "first_name": "Ada",
     "last_name": "Quill",
@@ -21,7 +21,7 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.leadmagic.io/email-finder",
+   "url": "https://api.leadmagic.io/v1/people/email-finder",
    "body": {
     "first_name": "Cy",
     "last_name": "Vale",
@@ -40,7 +40,7 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.leadmagic.io/email-finder",
+   "url": "https://api.leadmagic.io/v1/people/email-finder",
    "body": {
     "first_name": "Dee",
     "last_name": "Moss",
@@ -57,7 +57,7 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.leadmagic.io/email-finder",
+   "url": "https://api.leadmagic.io/v1/people/email-finder",
    "body": {
     "first_name": "Eli",
     "last_name": "Park",
@@ -76,7 +76,7 @@
  {
   "request": {
    "method": "POST",
-   "url": "https://api.leadmagic.io/email-finder",
+   "url": "https://api.leadmagic.io/v1/people/email-finder",
    "body": {
     "first_name": "Fay",
     "last_name": "Lund",

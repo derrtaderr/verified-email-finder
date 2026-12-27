@@ -21,7 +21,7 @@ function scene(recordings) {
   writeFileSync(join(d, 'rec', 'r.json'), JSON.stringify(recordings));
   return d;
 }
-const leadmagic401 = PEOPLE.map(([f, l]) => ({ request: { method: 'POST', url: 'https://api.leadmagic.io/email-finder', body: { first_name: f, last_name: l, domain: 'acme.example' } }, response: unauthorized }));
+const leadmagic401 = PEOPLE.map(([f, l]) => ({ request: { method: 'POST', url: 'https://api.leadmagic.io/v1/people/email-finder', body: { first_name: f, last_name: l, domain: 'acme.example' } }, response: unauthorized }));
 const hubspot401 = PEOPLE.map(([f, l]) => ({ request: { method: 'POST', url: 'https://api.hubapi.com/crm/v3/objects/contacts/search', body: { filterGroups: [{ filters: [
   { propertyName: 'firstname', operator: 'EQ', value: f }, { propertyName: 'lastname', operator: 'EQ', value: l }, { propertyName: 'hs_email_domain', operator: 'EQ', value: 'acme.example' }] }], properties: ['email'], limit: 1 } }, response: unauthorized }));
 
