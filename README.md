@@ -125,7 +125,7 @@ A test checks that both blocks above are exactly what the commands print, so the
    is per run**: a re-run gets a fresh budget. `ledger.json` records `totals.spentAllRuns`, the spend
    summed across every run kept in that `--out` directory, and the summary prints it.
 6. **Nothing paid for is lost.** Each attempt is appended to `ledger.attempts.jsonl` as it happens.
-   Ctrl-C finishes the call in flight, writes `ledger.json` and the CSVs, and exits 130 saying what
+   Ctrl-C finishes the call in flight, buys nothing after it, writes `ledger.json` and the CSVs, and exits 130 saying what
    was saved; a second Ctrl-C leaves at once. A crash still writes `ledger.json` with `run.crashed`.
    Re-running the same command continues from the cache, and a previous run's
    `ledger.attempts.jsonl` is kept as `ledger.attempts.<started>.jsonl`, never truncated.

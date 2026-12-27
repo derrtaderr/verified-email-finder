@@ -206,6 +206,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
           ceiling = true;
           break;
         }
+        if (shouldStop()) { ledger.run.interrupted = true; break; }
         if (!mayCall(f.price)) {
           record({ row: n, adapter: f.name, kind: 'finder', outcome: 'refused-ceiling', error: refusal });
           ceiling = true;
@@ -246,6 +247,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         vLine = record({ row: n, adapter: verifier.name, kind: 'verifier', outcome: status, email, cached: true });
       } else {
         if (dryRun) { project(k + 1, verifier.price, verifier.price); dry = true; break; }
+        if (shouldStop()) { ledger.run.interrupted = true; break; }
         if (!mayCall(verifier.price)) {
           record({ row: n, adapter: verifier.name, kind: 'verifier', outcome: 'refused-ceiling', email, error: refusal });
           ceiling = true;
@@ -282,7 +284,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
       if (dry) record({ row: n, adapter: '-', kind: 'row', outcome: 'not-attempted', reason: 'dry-run' });
       // No finder answered at all (each errored or was dropped): an outage, not a person without an address.
       // An address the verifier could not judge may be valid: re-run later, not give up on the person.
-      const why = dry ? 'dry-run' : ceiling ? 'ceiling' : unjudged ? 'verifier-unavailable' : answered ? 'no-verified-address' : 'finders-unavailable';
+      const why = dry ? 'dry-run' : ledger.run.interrupted ? 'interrupted' : ceiling ? 'ceiling' : unjudged ? 'verifier-unavailable' : answered ? 'no-verified-address' : 'finders-unavailable';
       unresolved.push({ ...row, reason: why });
     }
   }

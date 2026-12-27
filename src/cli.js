@@ -46,30 +46,30 @@ export function parseArgs(argv) {
 }
 
 export async function main(argv, { env = process.env, stdout = process.stdout, stderr = process.stderr } = {}) {
+  // First Ctrl-C: finish the in-flight call (a speed-limit wait ends at once), save everything, exit 130. Second: leave now
+  // (the cache and attempts journal are already on disk).
+  const stop = new AbortController();
+  const onSigint = () => {
+    if (stop.signal.aborted) process.exit(130);
+    stop.abort();
+    stderr.write('\ninterrupt received: finishing the in-flight call and saving; Ctrl-C again to leave now\n');
+  };
   let p;
   try {
     const opts = parseArgs(argv);
     if (opts.help || !opts._.length) { stdout.write(USAGE); return opts.help ? 0 : 2; }
     const [cmd, csv] = opts._;
     if (cmd !== 'enrich') throw new Refusal(`unknown command "${cmd}"`);
-    p = prepare({ ...opts, csv, warn: (m) => stderr.write(`warning: ${m}\n`), notify: (m) => stderr.write(`${m}\n`) }, env);
+    p = prepare({ ...opts, csv, warn: (m) => stderr.write(`warning: ${m}\n`), notify: (m) => stderr.write(`${m}\n`), signal: stop.signal }, env);
   } catch (e) {
     if (e instanceof Refusal) { stderr.write(`refused: ${e.message}\n`); return 2; }
     throw e;
   }
   if (p.noCeiling && !p.dryRun) stderr.write('warning: --no-ceiling: nothing caps spend on this run\n');
-  // First Ctrl-C: finish the in-flight call, save everything, exit 130. Second: leave now
-  // (the cache and attempts journal are already on disk).
-  let stop = false;
-  const onSigint = () => {
-    if (stop) process.exit(130);
-    stop = true;
-    stderr.write('\ninterrupt received: finishing the in-flight call and saving; Ctrl-C again to leave now\n');
-  };
   process.on('SIGINT', onSigint);
   let out;
   try {
-    out = await execute(p, { display: (x) => relative(process.cwd(), x) || '.', shouldStop: () => stop });
+    out = await execute(p, { display: (x) => relative(process.cwd(), x) || '.', shouldStop: () => stop.signal.aborted });
   } finally {
     process.off('SIGINT', onSigint);
   }

@@ -17,7 +17,14 @@ function waitMs(headers, tries, now) {
   return Math.ceil(Math.max(0, seconds) * 1000) + 250;
 }
 
-export function liveTransport({ timeoutMs = 20000, fetch: send = fetch, sleep = (ms) => new Promise((r) => { setTimeout(r, ms); }), now = Date.now, notify = () => {} } = {}) {
+// Sleeps, or wakes at once when the run is stopped.
+const napUntil = (ms, signal) => new Promise((done) => {
+  if (signal?.aborted) return done();
+  const t = setTimeout(done, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); done(); }, { once: true });
+});
+
+export function liveTransport({ timeoutMs = 20000, fetch: send = fetch, sleep = napUntil, signal, now = Date.now, notify = () => {} } = {}) {
   return async ({ method, url, headers = {}, body }) => {
     for (let tries = 0; ; tries++) {
       const res = await send(url, {
@@ -27,11 +34,11 @@ export function liveTransport({ timeoutMs = 20000, fetch: send = fetch, sleep = 
         signal: AbortSignal.timeout(timeoutMs),
       });
       const text = await res.text();
-      const wait = tries < MAX_WAITS && isSpeedLimit(res.status, text) ? waitMs(res.headers, tries, now()) : Infinity;
+      const wait = !signal?.aborted && tries < MAX_WAITS && isSpeedLimit(res.status, text) ? waitMs(res.headers, tries, now()) : Infinity;
       if (wait <= MAX_WAIT_MS) {
         notify(`waiting ${Math.ceil(wait / 1000)}s for the ${new URL(url).host} speed limit`);
-        await sleep(wait);
-        continue;
+        await sleep(wait, signal);
+        if (!signal?.aborted) continue; // stopped: the refused call is the answer
       }
       let parsed = text;
       try { parsed = JSON.parse(text); } catch { /* keep text */ }
