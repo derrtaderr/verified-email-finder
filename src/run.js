@@ -264,7 +264,7 @@ function table(p, results, added) {
   return toCsvArrays([header, ...out]);
 }
 
-const atomic = (path, text) => { const t = `${path}.${randomUUID()}.tmp`; writeFileSync(t, text, { flag: 'wx' }); renameSync(t, path); };
+const atomic = (path, text) => { const t = `${path}.${randomUUID()}.tmp`; writeFileSync(t, text, { flag: 'wx' }); try { renameSync(t, path); } catch (e) { rmSync(t, { force: true }); throw e; } };
 export const ATTEMPTS_MARKER = { 'verified-email-finder': 'attempts', version: 1 };
 
 // Spend recorded nowhere else: sum every kept attempts journal of ours in this out dir.
@@ -284,7 +284,7 @@ function spendAcrossRuns(dir) {
 
 function rotatedName(dir, journalPath) {
   const h = journalHeader(journalPath);
-  const when = h?.['verified-email-finder'] === 'attempts' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(h.startedAt) ? h.startedAt : statSync(journalPath).mtime.toISOString();
+  const when = h?.['verified-email-finder'] === 'attempts' && typeof h.startedAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(h.startedAt) ? h.startedAt : statSync(journalPath).mtime.toISOString();
   const stamp = when.replace(/[:.]/g, '-');
   let name = join(dir, `ledger.attempts.${stamp}.jsonl`);
   for (let i = 2; existsSync(name); i++) name = join(dir, `ledger.attempts.${stamp}-${i}.jsonl`);

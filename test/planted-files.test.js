@@ -14,7 +14,7 @@ function setup() {
   const outside = join(parent, 'outside');
   mkdirSync(out);
   mkdirSync(outside);
-  const go = () => runArgs(LIST, ['enrich', 'in.csv', '--providers', 'leadmagic', '--verify', 'millionverifier', '--max-cost', '1', '--replay', fixturesIn(parent)('recordings'), '--out', out, '--cache', join(parent, 'cache.json')]);
+  const go = (more = []) => runArgs(LIST, ['enrich', 'in.csv', '--providers', 'leadmagic', '--verify', 'millionverifier', '--max-cost', '1', '--replay', fixturesIn(parent)('recordings'), '--out', out, '--cache', join(parent, 'cache.json'), ...more]);
   return { out, outside, go };
 }
 
@@ -38,4 +38,20 @@ test('a planted start time in an old run log cannot move the log out of the fold
   assert.deepEqual(readdirSync(outside), []);
   assert.equal(readdirSync(out).filter((f) => /^ledger\.attempts\.\d{4}-.*\.jsonl$/.test(f)).length, 1);
   assert.ok(existsSync(join(out, 'ledger.json')));
+});
+
+test('a start time that is not one short date is ignored, and the run goes ahead', async () => {
+  for (const startedAt of [['2026-01-01T00:00:00.000Z'], `2026-01-01T${'0'.repeat(400)}Z`]) {
+    const { out, go } = setup();
+    writeFileSync(join(out, 'ledger.attempts.jsonl'), JSON.stringify({ 'verified-email-finder': 'attempts', version: 1, startedAt }) + '\n');
+    const r = await go();
+    assert.equal(r.code, 0, r.err);
+  }
+});
+
+test('a file that cannot be put in place leaves no half-saved copy behind', async () => {
+  const { out, go } = setup();
+  mkdirSync(join(out, 'skipped-in-crm.csv'));
+  await assert.rejects(go(['--overwrite']));
+  assert.deepEqual(readdirSync(out).filter((f) => f.endsWith('.tmp')), []);
 });

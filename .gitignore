@@ -7,3 +7,4 @@ out/
 /skipped-in-crm.csv
 /unresolved.csv
 /ledger*.json*
+*.tmp
