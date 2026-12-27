@@ -105,9 +105,9 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
   // and each answer needs a verifier call.
   const proj = { rowsNeedingSpend: 0, best: 0, worst: 0 };
   const projected = new Set();
-  const project = (fromIdx, best, worstHead = 0) => {
+  const project = (order, fromIdx, best, worstHead = 0) => {
     let worst = worstHead;
-    for (let j = fromIdx; j < ladder.length; j++) worst += ladder[j].price + verifier.price;
+    for (let j = fromIdx; j < order.length; j++) worst += order[j].price + verifier.price;
     proj.rowsNeedingSpend++;
     proj.best = round(proj.best + best);
     proj.worst = round(proj.worst + worst);
@@ -194,13 +194,17 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     let dry = false;
     let answered = false; // some finder gave an answer (any outcome but an error) for this row
     let unjudged = false; // the verifier errored on an address, so it was never judged
-    // Already paid for and verified, by any finder: use it before anything is bought.
-    const solved = ladder.findIndex((f) => {
+    // Use what is already paid for before buying anything: an address the verifier called valid, or else
+    // one it never got to judge. The other finders follow in price order.
+    const verdictOn = (f) => {
       const found = cache?.get(`finder:${f.name}:${personKey(row)}`)?.email;
-      return answerOutcome(found, person.domain) === 'hit' && cache.get(`verify:${verifier.name}:${found}`)?.status === 'valid';
-    });
-    for (let k = Math.max(solved, 0); k < ladder.length; k++) {
-      const f = ladder[k];
+      if (answerOutcome(found, person.domain) !== 'hit') return null;
+      return cache.get(`verify:${verifier.name}:${found}`)?.status ?? 'unjudged';
+    };
+    const first = ladder.find((f) => verdictOn(f) === 'valid') ?? ladder.find((f) => verdictOn(f) === 'unjudged');
+    const order = first ? [first, ...ladder.filter((f) => f !== first)] : ladder;
+    for (let k = 0; k < order.length; k++) {
+      const f = order[k];
       if (ledger.run.halted) continue;
       const fKey = `finder:${f.name}:${personKey(row)}`;
       const memo = cache?.get(fKey);
@@ -213,7 +217,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         ledger.totals.cacheHits++;
         fLine = record({ row: n, adapter: f.name, kind: 'finder', outcome: answerOutcome(email, person.domain), email, cached: true });
       } else {
-        if (dryRun) { project(k, f.price + verifier.price); dry = true; break; }
+        if (dryRun) { project(order, k, f.price + verifier.price); dry = true; break; }
         if (ledger.run.capped) {
           record({ row: n, adapter: '-', kind: 'row', outcome: 'not-attempted', reason: 'ceiling' });
           ceiling = true;
@@ -260,7 +264,7 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
         ledger.totals.cacheHits++;
         vLine = record({ row: n, adapter: verifier.name, kind: 'verifier', outcome: status, email, cached: true });
       } else {
-        if (dryRun) { project(k + 1, verifier.price, verifier.price); dry = true; break; }
+        if (dryRun) { project(order, k + 1, verifier.price, verifier.price); dry = true; break; }
         if (shouldStop()) { ledger.run.interrupted = true; break; }
         if (!mayCall(verifier.price)) {
           record({ row: n, adapter: verifier.name, kind: 'verifier', outcome: 'refused-ceiling', email, error: refusal });

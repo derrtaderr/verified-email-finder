@@ -112,7 +112,7 @@ A test checks that both blocks above are exactly what the commands print, so the
    check itself fails, the row is not enriched, because there is no proof the person is new.
 4. **Never buy the same answer twice.** Every paid answer (a provider's answer for a person, the
    verifier's verdict for an address) is appended to `.verified-email-finder/cache.json` the moment it is
-   bought, and the file is never rewritten or truncated. Re-runs and duplicate rows are free. Outages
+   bought, and the file is never rewritten or truncated. Re-runs with the same providers and duplicate rows are free. Outages
    are never cached, so the next run retries them. A row on which every provider errored reads
    `finders-unavailable` in `unresolved.csv` (the summary counts them), so you re-run it later
    rather than give up on the person. One run writes a cache at a time: a second run on

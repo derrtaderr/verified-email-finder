@@ -31,3 +31,19 @@ test('a cached address the verifier rejected is not a solved person: the cheaper
   const r = await runWaterfall({ rows, finders: [a, b()], verifier: v(), cache, maxCost: 1 });
   assert.equal(r.enriched[0].email, 'a.quill@acme.example');
 });
+
+test('an address paid for but never judged is verified first, and cheaper finders are still asked if it is rejected', async () => {
+  for (const [bought, final, aCalls] of [['ada@acme.example', 'ada@acme.example', 0], ['bad@acme.example', 'a.quill@acme.example', 1]]) {
+    const cache = openCache(null);
+    const b = () => finder('b', 0.03, { 'Ada Quill': bought });
+    const out = { ...v(), verify: async () => { throw Object.assign(new Error('down'), { status: 500 }); } };
+    const first = await runWaterfall({ rows, finders: [down('a', 0.01), b()], verifier: out, cache, maxCost: 1 });
+    assert.equal(first.unresolved[0].reason, 'verifier-unavailable');
+    const a = finder('a', 0.01, { 'Ada Quill': 'a.quill@acme.example' });
+    const b2 = b();
+    const r = await runWaterfall({ rows, finders: [a, b2], verifier: v(), cache, maxCost: 1 });
+    assert.equal(r.enriched[0].email, final);
+    assert.equal(a.calls.length, aCalls);
+    assert.equal(b2.calls.length, 0);
+  }
+});
