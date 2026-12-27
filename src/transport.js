@@ -12,7 +12,7 @@ function waitMs(headers, tries, now) {
   const reset = Number(headers.get('ratelimit-reset') ?? NaN);
   // ratelimit-reset is a number of seconds, or (LeadMagic) the clock time in seconds.
   const seconds = Number.isFinite(after) ? after
-    : Number.isFinite(reset) ? (reset * 1000 >= now ? reset - now / 1000 : reset)
+    : Number.isFinite(reset) ? (reset > 1e9 ? (reset * 1000 > now ? reset - now / 1000 : 2) : reset)
     : 2 ** (tries + 1);
   return Math.ceil(Math.max(0, seconds) * 1000) + 250;
 }

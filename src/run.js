@@ -134,7 +134,7 @@ export function prepare(opts, env = process.env) {
   }
   if (emailInfo.also.length) notices.push(`more than one column holds email addresses: using ${emailInfo.used ?? 'none'}, also reading ${emailInfo.also.join(', ')}; an address in any of them counts as existing (pass --refind to look again)`);
   const others = otherPeopleEmailColumns(header, table.records, at.email).map((j) => header[j]);
-  if (others.length) notices.push(`not reading ${others.join(', ')} as the lead's email: the name says it is somebody else's address`);
+  if (others.length) notices.push(`not reading ${others.join(', ')} as the lead's email: the name says it is not the lead's own address`);
   for (const c of OURS) {
     const as = writtenAs(header, table.records, c);
     if (as !== c) notices.push(`your ${header[ownColumn(header, c)]} column is kept; ours is written as ${as}`);

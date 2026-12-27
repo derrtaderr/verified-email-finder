@@ -9,7 +9,7 @@ function rig(replies) {
   const waits = [];
   const notes = [];
   let calls = 0;
-  const send = liveTransport({ fetch: async () => replies[Math.min(calls++, replies.length - 1)], sleep: async (ms) => { waits.push(ms); }, now: () => 1_000_000, notify: (m) => notes.push(m) });
+  const send = liveTransport({ fetch: async () => replies[Math.min(calls++, replies.length - 1)], sleep: async (ms) => { waits.push(ms); }, now: () => 1_798_333_100_000, notify: (m) => notes.push(m) });
   return { go: () => send({ method: 'GET', url: 'https://api.leadmagic.io/x' }), waits, notes, calls: () => calls };
 }
 
@@ -21,7 +21,7 @@ test('a 429 waits as long as Retry-After says, then asks again', async () => {
 });
 
 test('a reset time given as a clock time (LeadMagic) is turned into a wait', async () => {
-  const r = rig([reply(429, { 'ratelimit-reset': '1040' }), reply(200)]);
+  const r = rig([reply(429, { 'ratelimit-reset': '1798333140' }), reply(200)]);
   await r.go();
   assert.deepEqual(r.waits, [40_250]);
 });
@@ -51,4 +51,16 @@ test('any other failure is not repeated', async () => {
   const r = rig([reply(500)]);
   await r.go();
   assert.equal(r.calls(), 1);
+});
+
+test('a reset time that has just passed still waits a moment instead of losing the lookup', async () => {
+  const r = rig([reply(429, { 'ratelimit-reset': '1798333099' }), reply(200)]);
+  assert.equal((await r.go()).status, 200);
+  assert.deepEqual(r.waits, [2_250]);
+});
+
+test("Hunter's speed limit, once the waits run out, is an outage and never a bad key", async () => {
+  const { ADAPTERS, bindAdapter } = await import('../src/adapters/index.js');
+  const h = bindAdapter(ADAPTERS.hunter, { key: 'k', transport: async () => ({ status: 403, body: { errors: [{ details: 'You have reached the rate limit.' }] } }) });
+  await assert.rejects(h.find({ first_name: 'A', last_name: 'B', domain: 'acme.example' }), (e) => e.status === 429);
 });

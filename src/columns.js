@@ -38,9 +38,9 @@ export function allMatches(header, field) {
 // Other columns that hold addresses: any column whose header contains "email" (Contact Email,
 // Personal Email) with at least one cell holding an @, besides the mapped one. A column such as
 // Email Opt Out holds no @ and is not counted.
-// A header naming somebody else (Owner Email, Manager Email, SDR Email) is that person's address,
-// never the lead's, so it is reported apart and never read as the lead's email.
-const OTHER_PERSON = /(^|_)(owner|manager|rep|sender|assignee|assigned|creator|created|modified|referrer|referred|ae|sdr|bdr|csm|executive)(_|$)/;
+// A header naming somebody else or a shared inbox (Owner Email, SDR Email, Company Email) is never
+// the lead's own address, so it is reported apart and never read as the lead's email.
+const OTHER_PERSON = /(^|_)(owner|manager|rep|sender|assignee|assigned|creator|created|modified|referrer|referred|ae|sdr|bdr|csm|executive|supervisor|boss|assistant|company|office|general|support|billing)(_|$)/;
 function emailColumns(header, records, used) {
   return header.map((h, j) => j).filter((j) => j !== used && /(^|_)e_?mail(_|$)/.test(normalizeHeader(header[j]))
     && records.some((r) => String(r[j] ?? '').includes('@')));

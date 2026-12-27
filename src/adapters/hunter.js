@@ -7,6 +7,7 @@ export default {
     const res = await transport({ method: 'GET', url: `https://api.hunter.io/v2/email-finder?${q}` });
     // Hunter's 429 means the plan's credits are used up (its speed limit is a 403).
     if (res.status === 429) throw httpError('hunter', { ...res, status: 402 });
+    if (res.status === 403 && /rate limit/i.test(JSON.stringify(res.body ?? ''))) throw httpError('hunter', { ...res, status: 429 });
     if (!ok(res)) throw httpError('hunter', res);
     return { email: field('hunter', res.body?.data, 'email') || null };
   },
