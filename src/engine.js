@@ -194,7 +194,12 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     let dry = false;
     let answered = false; // some finder gave an answer (any outcome but an error) for this row
     let unjudged = false; // the verifier errored on an address, so it was never judged
-    for (let k = 0; k < ladder.length; k++) {
+    // Already paid for and verified, by any finder: use it before anything is bought.
+    const solved = ladder.findIndex((f) => {
+      const found = cache?.get(`finder:${f.name}:${personKey(row)}`)?.email;
+      return answerOutcome(found, person.domain) === 'hit' && cache.get(`verify:${verifier.name}:${found}`)?.status === 'valid';
+    });
+    for (let k = Math.max(solved, 0); k < ladder.length; k++) {
       const f = ladder[k];
       if (ledger.run.halted) continue;
       const fKey = `finder:${f.name}:${personKey(row)}`;
