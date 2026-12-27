@@ -175,6 +175,11 @@ export function prepare(opts, env = process.env) {
   }
 }
 
+// What to do about a halt: a refused key is fixed, an outage is waited out.
+export const haltAdvice = (halted) => (/auth failures/.test(halted)
+  ? `check ${ADAPTERS[halted.split(':')[0]]?.envKey ?? 'its key'}`
+  : 're-run later; every answer already bought is in the cache');
+
 const money = (n) => `$${n.toFixed(4)}`;
 
 export function summarize(p, result, paths) {
@@ -207,7 +212,7 @@ export function summarize(p, result, paths) {
   }
   const keyOf = (name) => ADAPTERS[name]?.envKey ?? 'its key';
   for (const d of result.ledger.run.dropped ?? []) lines.push(`  DROPPED ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
-  if (result.ledger.run.halted) lines.push(`  HALTED ${result.ledger.run.halted}; no further calls were made; check ${keyOf(result.ledger.run.halted.split(':')[0])}`);
+  if (result.ledger.run.halted) lines.push(`  HALTED ${result.ledger.run.halted}; no further calls were made; ${haltAdvice(result.ledger.run.halted)}`);
   if (p.dryRun) lines.push('  note: a dry run does not test finder or verifier keys');
   const pr = result.ledger.projection;
   if (pr) lines.push(`  projected spend ${money(pr.best)} to ${money(pr.worst)} for ${pr.rowsNeedingSpend} rows; ceiling binds: ${pr.ceilingBinds}`);

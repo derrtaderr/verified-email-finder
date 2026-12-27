@@ -115,6 +115,9 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
     strikes[name] = isAuth(e) ? (strikes[name] ?? 0) + 1 : 0;
     return strikes[name] >= AUTH_LIMIT ? `${AUTH_LIMIT} consecutive auth failures (HTTP ${e.status})` : null;
   };
+  // Every address needs a verdict, so a verifier failing for any reason stops the buying.
+  const VERIFIER_LIMIT = 3;
+  let verifierErrors = 0;
   const halt = (n, adapter, kind, reason) => {
     ledger.run.halted = `${adapter}: ${reason}`;
     record({ row: n, adapter, kind, outcome: 'halted', reason });
@@ -252,17 +255,20 @@ export async function runWaterfall({ rows, finders, verifier, crm = null, cache 
           status = (await verifier.verify(email))?.status ?? 'unknown';
           cache?.set(vKey, { status });
           struck(verifier.name, null);
+          verifierErrors = 0;
         } catch (e) {
           status = 'error';
           vErr = String(e.message ?? e);
-          vWhy = struck(verifier.name, e);
+          verifierErrors++;
+          vWhy = struck(verifier.name, e) ?? (verifierErrors >= VERIFIER_LIMIT ? `${VERIFIER_LIMIT} consecutive errors (${vErr})` : null);
         }
         vLine = record({ row: n, adapter: verifier.name, kind: 'verifier', outcome: status, email, cost: vErr ? 0 : verifier.price, error: vErr });
         if (vWhy) halt(n, verifier.name, 'verifier', vWhy);
       }
       if (status === 'valid') { accepted = { email, source: f.name, status }; break; }
-      // A verifier outage is not a verdict: nothing was rejected, so nothing is counted as wasted.
-      if (status === 'error') { unjudged = true; continue; }
+      // A verifier outage is not a verdict: nothing was rejected, so nothing is counted as wasted, and
+      // the next finder is not bought, because its answer could not be verified either.
+      if (status === 'error') { unjudged = true; break; }
       waste(fLine);
       waste(vLine);
     }

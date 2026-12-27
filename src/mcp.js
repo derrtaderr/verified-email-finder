@@ -1,7 +1,7 @@
 // Minimal MCP server (stdio, newline-delimited JSON-RPC 2.0). Same engine, same refusals.
 import { existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute, sep } from 'node:path';
-import { prepare, execute, Refusal } from './run.js';
+import { prepare, execute, haltAdvice, Refusal } from './run.js';
 import { ADAPTERS } from './adapters/index.js';
 
 // Every state the CLI prints as a warning, DROPPED, HALTED, interrupted or (suppression off), as a
@@ -18,7 +18,7 @@ export function degradedStates(result, warnings) {
   }
   if (run.capped) out.push('capped: the ceiling refused a paid call and the run made no further paid calls');
   for (const d of run.dropped ?? []) out.push(`dropped ${d.adapter}: ${d.reason}; check ${keyOf(d.adapter)}`);
-  if (run.halted) out.push(`halted ${run.halted}; no further calls were made; check ${keyOf(run.halted.split(':')[0])}`);
+  if (run.halted) out.push(`halted ${run.halted}; no further calls were made; ${haltAdvice(run.halted)}`);
   if (run.interrupted) out.push('interrupted: the run stopped early; re-run to continue');
   if (run.suppression === 'off') out.push('suppression off: no CRM check, people already in the CRM may have been bought');
   const down = count('finders-unavailable');
