@@ -5,30 +5,36 @@ function parseRecords(text) {
   let row = [];
   let field = '';
   let quoted = false;
+  let line = 1;
+  let openedOn = 0;
+  const lines = []; // the line each record starts on
+  let startedOn = 1;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
+    if (c === '\n' || (c === '\r' && text[i + 1] !== '\n')) line++;
     if (quoted) {
       if (c === '"') {
         if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
       } else field += c;
-    } else if (c === '"') quoted = true;
+    } else if (c === '"' && field === '') { quoted = true; openedOn = line; } // mid-cell (6" pipe) it is a character
     else if (c === ',') { row.push(field); field = ''; }
     else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); records.push(row); row = []; field = '';
+      if (c === '\r' && text[i + 1] === '\n') { i++; line++; }
+      row.push(field); records.push(row); lines.push(startedOn); row = []; field = ''; startedOn = line;
     } else field += c;
   }
-  if (field !== '' || row.length) { row.push(field); records.push(row); }
-  return records.filter((r) => !(r.length === 1 && r[0] === ''));
+  if (field !== '' || row.length) { row.push(field); records.push(row); lines.push(startedOn); }
+  const keep = records.map((r) => !(r.length === 1 && r[0] === ''));
+  return { records: records.filter((_, i) => keep[i]), lines: lines.filter((_, i) => keep[i]), unclosed: quoted ? openedOn : 0 };
 }
 
 export function parseCsvTable(text) {
-  const records = parseRecords(String(text).replace(/^\uFEFF/, ''));
-  return { header: (records[0] ?? []).map((h) => h.trim()), records: records.slice(1) };
+  const { records, lines, unclosed } = parseRecords(String(text).replace(/^\uFEFF/, ''));
+  return { lines: lines.slice(1), unclosed, header: (records[0] ?? []).map((h) => h.trim()), records: records.slice(1) };
 }
 
 export function parseCsv(text) {
-  const records = parseRecords(String(text).replace(/^﻿/, ''));
+  const { records } = parseRecords(String(text).replace(/^﻿/, ''));
   if (!records.length) return [];
   const header = records[0].map((h) => h.trim().toLowerCase());
   return records.slice(1).map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])));

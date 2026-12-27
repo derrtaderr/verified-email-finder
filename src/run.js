@@ -109,6 +109,9 @@ export function prepare(opts, env = process.env) {
   // The user's header and cells are kept verbatim; the engine sees only the columns it needs.
   const table = parseCsvTable(csvText);
   const header = table.header;
+  if (table.unclosed) problems.push(`${opts.csv}: the quote opened on line ${table.unclosed} is never closed, so the rows after it cannot be read`);
+  const wide = table.unclosed ? -1 : table.records.findIndex((r) => r.slice(header.length).some((c) => c.trim()));
+  if (wide >= 0) problems.push(`${opts.csv}: line ${table.lines[wide]} has ${table.records[wide].length} cells but the header has ${header.length} (is there a comma in a cell that needs quotes?)`);
   const at = mapColumns(header);
   // An address in any column that holds addresses counts as the person's existing email, so a
   // filled Work Email beside a blank Email is never bought again (--refind overrides).

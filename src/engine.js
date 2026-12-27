@@ -50,7 +50,11 @@ const answerOutcome = (email, companyDomain) => (!email ? 'miss'
 // A cell counts as an address only if it holds an @; N/A, -, null, TBD and blanks are placeholders.
 export const hasEmail = (cell) => String(cell ?? '').includes('@');
 
-const hasInputs = (p) => ['first_name', 'last_name', 'domain'].every((k) => String(p[k] ?? '').trim());
+// A lookup is paid for, so the name must be a name and the domain a domain.
+const PLACEHOLDER = /^(#?n\/a|n\.a\.?|null|none|tbd|unknown|undefined)$/i;
+const isName = (v) => /\p{L}/u.test(String(v ?? '')) && !PLACEHOLDER.test(String(v).trim());
+const isDomain = (v) => /^[^\s.,;@]+(\.[^\s.,;@]+)*\.\p{L}[\p{L}\p{N}-]*$/u.test(normalizeDomain(v));
+export const hasInputs = (p) => isName(p.first_name) && isName(p.last_name) && isDomain(p.domain);
 
 export async function runWaterfall({ rows, finders, verifier, crm = null, cache = null, maxCost, dryRun = false, mode = 'live', refind = false, onStart, onAttempt, shouldStop = () => false }) {
   // Cheapest first; stable on the user's order for equal prices.

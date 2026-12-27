@@ -1,0 +1,3 @@
+{"verified-email-finder":"attempts","version":1,"startedAt":"2026-12-27T01:10:46.291Z"}
+{"email":null,"cost":0,"cached":false,"error":null,"row":1,"adapter":"-","kind":"row","outcome":"not-attempted","reason":"dry-run"}
+{"email":null,"cost":0,"cached":false,"error":null,"row":2,"adapter":"-","kind":"row","outcome":"not-attempted","reason":"dry-run"}
